@@ -94,8 +94,10 @@ NODE_PATH="$PW/node_modules" node "$HERE/smoke.mjs" "http://127.0.0.1:$WEB_PORT/
 rc=$?
 
 # 4. where a human can open the live page
-link="(set AGENTFLOW_PUBLIC_URL and AGENTFLOW_RUN_ID to print the link)"
-[ -n "${AGENTFLOW_RUN_ID:-}" ] && link="${AGENTFLOW_PUBLIC_URL:-}/devpreview/${AGENTFLOW_RUN_ID}/${WEB_PORT}/"
+# The run sandbox's hostname is the run id when AGENTFLOW_RUN_ID is not exported.
+run_id="${AGENTFLOW_RUN_ID:-$(hostname 2>/dev/null | grep -oE '^run-[0-9]+' || true)}"
+link="(run id unknown: open /devpreview/<run id>/${WEB_PORT}/ on the LoopForge host)"
+[ -n "$run_id" ] && link="${AGENTFLOW_PUBLIC_URL:-}/devpreview/${run_id}/${WEB_PORT}/"
 {
   echo "# 联调预览与冒烟结果"
   echo
