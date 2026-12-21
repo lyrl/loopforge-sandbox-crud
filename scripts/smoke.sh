@@ -23,12 +23,31 @@ wait_http() { # url seconds
   for _ in $(seq 1 "$2"); do curl -s -o /dev/null "$1" && return 0; sleep 1; done
   return 1
 }
-# Earlier rounds may have left servers running old code: stop whatever holds the port.
-free_port() {
-  local pids
-  pids="$(lsof -ti "tcp:$1" -sTCP:LISTEN 2>/dev/null || fuser "$1/tcp" 2>/dev/null || true)"
-  [ -n "$pids" ] && { log "stopping old listener on $1: $pids"; kill $pids 2>/dev/null; sleep 1; }
-  return 0
+# Earlier rounds may have left servers running old code. The sandbox has no lsof/fuser,
+# so stop them by command line, then insist the port is free.
+free_port() { # port pkill-pattern
+  if curl -s -o /dev/null "http://127.0.0.1:$1/"; then
+    log "port $1 busy, stopping processes matching '$2'"
+    pkill -f "$2" 2>/dev/null
+    for _ in $(seq 1 10); do curl -s -o /dev/null "http://127.0.0.1:$1/" || return 0; sleep 1; done
+    log "ENV port $1 still busy after stopping '$2'"; exit 2
+  fi
+}
+# Headless chromium needs system libraries the sandbox image lacks. The sandbox runs as
+# root without setuid/DAC capabilities, so apt must not drop privileges or use its own cache.
+ensure_browser_libs() { # chromium binary
+  local missing
+  missing="$(ldd "$1" 2>/dev/null | grep 'not found' || true)"
+  [ -z "$missing" ] && return 0
+  log "chromium missing libs, installing with apt: $(echo "$missing" | awk '{print $1}' | tr '\n' ' ')"
+  mkdir -p /tmp/aptc/partial
+  local apt=(apt-get -o APT::Sandbox::User=root -o Dir::Cache::archives=/tmp/aptc -qq)
+  { "${apt[@]}" update && DEBIAN_FRONTEND=noninteractive "${apt[@]}" install -y --no-install-recommends \
+      libnss3 libnspr4 libdbus-1-3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxcomposite1 \
+      libxdamage1 libxfixes3 libxrandr2 libgbm1 libxkbcommon0 libasound2 libatspi2.0-0 \
+      libpango-1.0-0 libcairo2 fonts-noto-cjk; } >"$OUT/apt.log" 2>&1
+  missing="$(ldd "$1" 2>/dev/null | grep 'not found' || true)"
+  [ -z "$missing" ] || { log "ENV chromium libs still missing: $missing"; tail -5 "$OUT/apt.log"; exit 2; }
 }
 
 log "start root=$ROOT out=$OUT api_port=$API_PORT web_port=$WEB_PORT keep=$KEEP node=$(node -v 2>/dev/null)"
@@ -37,7 +56,7 @@ log "start root=$ROOT out=$OUT api_port=$API_PORT web_port=$WEB_PORT keep=$KEEP 
 cd "$ROOT/backend" || { log "FAIL backend/ missing"; exit 1; }
 [ -d node_modules ] || npm ci --no-audit --no-fund >"$OUT/backend-install.log" 2>&1 \
   || { log "FAIL backend npm ci"; tail -20 "$OUT/backend-install.log"; exit 1; }
-free_port "$API_PORT"
+free_port "$API_PORT" "node src/server.js"
 PORT="$API_PORT" nohup npm start >"$OUT/backend.log" 2>&1 &
 started="$started $!"
 wait_http "http://127.0.0.1:$API_PORT/" 30 \
@@ -50,7 +69,7 @@ cd "$ROOT/frontend" || { log "FAIL frontend/ missing"; exit 1; }
   || { log "FAIL frontend npm ci"; tail -20 "$OUT/frontend-install.log"; exit 1; }
 npm run build >"$OUT/frontend-build.log" 2>&1 \
   || { log "FAIL frontend build"; tail -30 "$OUT/frontend-build.log"; exit 1; }
-free_port "$WEB_PORT"
+free_port "$WEB_PORT" "vite preview"
 nohup npx vite preview --host 0.0.0.0 --port "$WEB_PORT" --strictPort >"$OUT/preview.log" 2>&1 &
 started="$started $!"
 wait_http "http://127.0.0.1:$WEB_PORT/" 30 \
@@ -65,8 +84,11 @@ if [ ! -d "$PW/node_modules/playwright" ]; then
     || { log "ENV playwright npm install failed"; tail -20 "$OUT/pw-install.log"; exit 2; }
 fi
 if [ -z "${SMOKE_CHROMIUM:-}${AGENTFLOW_CHROMIUM:-}" ]; then
-  (cd "$PW" && npx playwright install chromium >>"$OUT/pw-install.log" 2>&1) \
+  # Only the headless shell (~100 MB) is needed, not full Chrome.
+  (cd "$PW" && npx playwright install --only-shell chromium >>"$OUT/pw-install.log" 2>&1) \
     || { log "ENV playwright chromium download failed"; tail -20 "$OUT/pw-install.log"; exit 2; }
+  shell="$(ls -d "${PLAYWRIGHT_BROWSERS_PATH:-$HOME/.cache/ms-playwright}"/chromium_headless_shell-*/chrome-linux/headless_shell 2>/dev/null | tail -1)"
+  [ -n "$shell" ] && ensure_browser_libs "$shell"
 fi
 NODE_PATH="$PW/node_modules" node "$HERE/smoke.mjs" "http://127.0.0.1:$WEB_PORT/" "$OUT"
 rc=$?
