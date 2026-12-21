@@ -4,6 +4,9 @@
 # Usage: SMOKE_ROOT=<repo root> bash smoke.sh   (defaults to this script's repo)
 # SMOKE_KEEP=1 leaves backend and preview running afterwards, for a human to open
 # through the platform dev-server proxy /devpreview/<run>/<web port>/.
+# SMOKE_BACKEND_URL=<origin> checks against an already deployed backend (the dev
+# environment) instead of starting one: a local forwarder on $SMOKE_API_PORT stands in
+# for the backend, so the frontend's own /api proxy reaches the deployed one.
 # Exit codes: 0 pass, 1 product check failed, 2 environment could not be prepared.
 set -uo pipefail
 
@@ -13,6 +16,7 @@ OUT="${SMOKE_OUT:-$ROOT/smoke-output}"
 API_PORT="${SMOKE_API_PORT:-3000}"
 WEB_PORT="${SMOKE_WEB_PORT:-4173}"
 KEEP="${SMOKE_KEEP:-0}"
+BACKEND_URL="${SMOKE_BACKEND_URL:-}"
 mkdir -p "$OUT"
 log() { echo "[smoke] $(date -u +%H:%M:%S) $*"; }
 started=""
@@ -52,16 +56,26 @@ ensure_browser_libs() { # chromium binary
 
 log "start root=$ROOT out=$OUT api_port=$API_PORT web_port=$WEB_PORT keep=$KEEP node=$(node -v 2>/dev/null)"
 
-# 1. backend (must listen on $PORT)
-cd "$ROOT/backend" || { log "FAIL backend/ missing"; exit 1; }
-[ -d node_modules ] || npm ci --no-audit --no-fund >"$OUT/backend-install.log" 2>&1 \
-  || { log "FAIL backend npm ci"; tail -20 "$OUT/backend-install.log"; exit 1; }
-free_port "$API_PORT" "node src/server.js"
-PORT="$API_PORT" nohup npm start >"$OUT/backend.log" 2>&1 &
-started="$started $!"
-wait_http "http://127.0.0.1:$API_PORT/" 30 \
-  || { log "FAIL backend not listening on $API_PORT after 30s (backend must read PORT)"; tail -20 "$OUT/backend.log"; exit 1; }
-log "backend up"
+# 1. backend (must listen on $PORT), or a forwarder to the deployed backend
+if [ -n "$BACKEND_URL" ]; then
+  curl -s -o /dev/null "$BACKEND_URL/" || { log "ENV deployed backend $BACKEND_URL not reachable"; exit 2; }
+  free_port "$API_PORT" "node src/server.js|smoke-forwarder"
+  SMOKE_FWD_TARGET="$BACKEND_URL" SMOKE_FWD_PORT="$API_PORT" nohup node "$HERE/forwarder.mjs" smoke-forwarder >"$OUT/backend.log" 2>&1 &
+  started="$started $!"
+  wait_http "http://127.0.0.1:$API_PORT/" 10 \
+    || { log "ENV forwarder to $BACKEND_URL not up on $API_PORT"; tail -20 "$OUT/backend.log"; exit 2; }
+  log "using deployed backend $BACKEND_URL via forwarder on $API_PORT"
+else
+  cd "$ROOT/backend" || { log "FAIL backend/ missing"; exit 1; }
+  [ -d node_modules ] || npm ci --no-audit --no-fund >"$OUT/backend-install.log" 2>&1 \
+    || { log "FAIL backend npm ci"; tail -20 "$OUT/backend-install.log"; exit 1; }
+  free_port "$API_PORT" "node src/server.js"
+  PORT="$API_PORT" nohup npm start >"$OUT/backend.log" 2>&1 &
+  started="$started $!"
+  wait_http "http://127.0.0.1:$API_PORT/" 30 \
+    || { log "FAIL backend not listening on $API_PORT after 30s (backend must read PORT)"; tail -20 "$OUT/backend.log"; exit 1; }
+  log "backend up"
+fi
 
 # 2. frontend build + vite preview (vite preview must proxy /api to the backend)
 cd "$ROOT/frontend" || { log "FAIL frontend/ missing"; exit 1; }
