@@ -43,6 +43,11 @@ need "/versions/compare"   "AC-9 任务版本对比"
 need "/rollback"           "AC-9 版本回滚"
 need "/stop"               "AC-9/AC-14 停止运行"
 need "reports/compare"     "AC-12 报告对比页路由与接口"
+need "/eval-metrics"       "指标接口路径 /api/v1/eval-metrics（docs/specs/api.md）"
+# /api/v1/metrics is dropped by browser content blockers (net::ERR_BLOCKED_BY_CONTENT_BLOCKER).
+if grep -rqE "api/v1/metrics|['\"\`]/metrics(['\"\`/?]|$)" "$SRC"; then
+  miss "前端仍调用旧指标接口 /api/v1/metrics（会被浏览器内容拦截丢弃），全部改为 /api/v1/eval-metrics：$(grep -rnoE "api/v1/metrics|['\"\`]/metrics(['\"\`/?]|$)" "$SRC" | head -3 | tr '\n' ' ')"
+fi
 need "echarts"             "AC-3 概览趋势/失败分布图表"
 need "%PDF"                "AC-11 浏览器端生成 PDF（沿用原型 canvas 方案）"
 
