@@ -1,0 +1,37 @@
+/* 0804: AgentLoop-inspired evaluator detail configuration. */
+.metric-evaluator-overview { padding-top: 20px; }
+.metric-evaluator-title { display:flex; align-items:center; gap:12px; padding:0 0 18px; margin-bottom:18px; border-bottom:1px solid #e7edf5; }
+.metric-evaluator-avatar { display:grid; place-items:center; width:36px; height:36px; border-radius:7px; background:#edf4ff; color:#2f6fed; font-size:15px; font-weight:700; }
+.metric-evaluator-title b { color:#1d2939; font-size:15px; }
+.metric-evaluator-title p { margin:3px 0 0; color:#667085; font-size:12px; }
+.metric-evaluator-title-tags { display:flex; gap:6px; margin-left:auto; }
+.metric-config-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:16px; }
+.metric-config-heading b { display:block; color:#1d2939; font-size:15px; }
+.metric-config-heading p { margin:4px 0 0; color:#667085; font-size:12px; }
+.eyebrow { display:block; margin-bottom:3px; color:#5b8ff9; font-size:11px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; }
+.metric-evaluator-layout { display:grid; grid-template-columns:minmax(0,1.45fr) minmax(280px,.75fr); gap:16px; }
+.metric-prompt-panel,.metric-parameter-panel,.metric-script-panel { border:1px solid #e1e7f0; border-radius:6px; background:#fff; overflow:hidden; }
+.metric-panel-head { display:flex; align-items:center; justify-content:space-between; min-height:42px; padding:0 12px; border-bottom:1px solid #edf1f6; background:#fbfcfe; }
+.metric-panel-head b,.metric-parameter-panel > b { color:#344054; font-size:13px; }
+.metric-prompt-panel pre,.metric-script-panel pre { min-height:148px; margin:0; padding:14px; overflow:auto; color:#344054; white-space:pre-wrap; word-break:break-word; font:12px/1.7 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.metric-variable-row { display:flex; align-items:flex-start; gap:10px; padding:11px 12px; border-top:1px solid #edf1f6; background:#fbfcfe; color:#667085; font-size:12px; }
+.metric-variable-row > span { flex:0 0 auto; padding-top:4px; }
+.metric-variable-row > div { display:flex; flex-wrap:wrap; gap:6px; }
+.metric-variable-chip { display:inline-flex; align-items:center; min-height:24px; padding:0 7px; border:1px solid #d9e6fa; border-radius:4px; background:#f4f8ff; color:#3158c9; font:11px/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.metric-config-side { display:grid; align-content:start; gap:12px; }
+.metric-parameter-panel { padding:13px 14px; }
+.metric-parameter-panel > b { display:block; margin-bottom:8px; }
+.metric-parameter-panel dl { margin:0; }
+.metric-parameter-panel dl > div { display:flex; justify-content:space-between; gap:12px; padding:8px 0; border-top:1px solid #eff2f6; }
+.metric-parameter-panel dl > div:first-child { border-top:0; padding-top:0; }
+.metric-parameter-panel dt { color:#667085; font-size:12px; }
+.metric-parameter-panel dd { margin:0; color:#344054; font-size:12px; font-weight:500; text-align:right; }
+.metric-script-panel { margin-top:16px; }
+.metric-script-panel pre { min-height:68px; }
+.metric-output-table { border:1px solid #e1e7f0; border-radius:6px; }
+.metric-output-table .table { min-width:620px; }
+.metric-output-table code,.metric-config-heading code { color:#3158c9; }
+.metric-output-note { display:flex; gap:12px; margin-top:12px; padding:12px 14px; border-left:3px solid #5b8ff9; background:#f7faff; color:#667085; font-size:12px; line-height:20px; }
+.metric-output-note b { flex:0 0 auto; color:#344054; }
+@media (max-width:900px) { .metric-evaluator-layout { grid-template-columns:1fr; } }
+@media (max-width:640px) { .metric-evaluator-title,.metric-config-heading,.metric-output-note { align-items:flex-start; flex-direction:column; } .metric-evaluator-title-tags { margin-left:48px; } .metric-variable-row { flex-direction:column; gap:6px; } }

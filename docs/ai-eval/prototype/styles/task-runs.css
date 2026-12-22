@@ -1,0 +1,15 @@
+.task-run-ledger-section { min-width: 0; }
+.eval-page .table.task-run-ledger-table { width: 100%; table-layout: fixed; min-width: 1230px; }
+.task-run-ledger-table th,
+.task-run-ledger-table td { text-align: left; vertical-align: middle; white-space: nowrap; }
+.task-run-ledger-table .run-metric-cell small { display: block; margin-top: 4px; color: #6b7280; font-size: 12px; line-height: 1.4; }
+.task-run-ledger-table .run-progress { font-weight: 500; }
+.task-run-ledger-table th:last-child,
+.task-run-ledger-table td:last-child { position: sticky; right: 0; min-width: 100px; background: #fff; text-align: left; }
+.task-run-ledger-table th:last-child { z-index: 2; background: #f8fafc; }
+
+/* 2026-11-04：原 run-failure 私有弹窗外壳（600px / 圆角 6px / × 关闭 / Header+Footer 分割线 /
+   dl 三行详情 / 13px 正文）违反《确认弹窗》，已整体删除，改由 .kj-confirm-dialog 提供样式。
+   这里只保留「遮罩层级」——失败原因弹窗从详情页表格内打开，需要盖住抽屉与浮层。 */
+.run-failure-modal-layer { z-index: 90; }
+

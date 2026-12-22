@@ -1,0 +1,3221 @@
+/* =============================================================================
+   独立详情页（B6-TPL-STD-004 Detail Page）· 纯视觉收敛层（CORRECT / 仅样式）
+
+   视觉真源：
+   - 设计规范严格执行版-20261023/科杰平台UI设计系统-生产包-V1.2-20260911
+   - 04-formal-templates/03-页面模板/独立详情页.md（v1.3）
+   - 04-formal-templates/03-页面模板/contracts/detail-page.json（v1.1.0，formal-target，优先级高于 md 正文）
+   - 04-formal-templates/03-页面模板/独立详情页参考实现.html（只作结构/视觉参考，未复制其脚本与数据）
+   - 04-formal-templates/02-组件/表格与固定操作列.md（§1 含 A1-C29 三条）
+   - 04-formal-templates/02-组件/分页与列表浮层.md、空状态.md、Tooltip.md、按钮与表单控件.md
+   - 04-formal-templates/01-设计令牌/tokens.css
+   - 10-ai-execution-layer/A1-decision-record.md（A1-C25 / A1-C27 / A1-C28 / A1-C29）
+   - 10-ai-execution-layer/B6-page-template-registry.md（B6-TPL-STD-004 段）
+   - 10-ai-execution-layer/B6-baseline-production-profile.md
+
+   约束（业务真源未动）：
+   - 不改路由、字段、请求、权限、状态、事件、文案与 DOM 结构；本文件只有样式。
+   - 未新建增强脚本；需结构/交互才能达标的 5 项（h1 标题行、分区头、Tooltip、
+     名值表 colspan、分页自定义控件）在「规则执行对照表.md」登记为待整改，未在此伪造。
+
+   作用域门（2026-11-02 由 2 页扩展到 4 页，补 G1 覆盖缺口）：
+   .eval-page.dataset-detail-page          （#dataset-detail，config-datasets.js 113）
+   .eval-page.agentloop-task-detail-page          （#dataset-detail，config-datasets.js 113）
+   .eval-page.metric-detail-page           （#metric-detail，metrics-0821.js 78）
+   .eval-page.agentloop-task-detail-page           （#metric-detail，metrics-0821.js 78）
+   .eval-page.report-detail-page           （#report-detail，reports.js 159/167）
+   .eval-page.agentloop-task-detail-page           （#report-detail，reports.js 159/167）
+   .eval-page.trace-source-detail-page     （#trace-source-detail，trace-sources.js 57/60）,
+   .eval-page.agentloop-task-detail-page     （#trace-source-detail，trace-sources.js 57/60）,
+.eval-page.agentloop-task-detail-page     （#trace-source-detail，trace-sources.js 57/60）
+   其余 19 个路由不命中（含 #task-detail / #task-edit）。
+
+   2026-11-02 补覆盖裁决记录（Lead 逐条给出理由，非"照推荐项盖章"）：
+   · G1 报告页「评测得分」可视化 = MANUAL_ZONE 保留原样；验收清单 54-55 行
+     「字号只有 12/14」「圆角只有 0」是页级条款，与《独立详情页》§93 的 MANUAL
+     豁免冲突，属规范自身缺陷 → 已单独提交「规范建议-详情页可视化豁免.md」，
+     本轮断言按 STANDARD_ZONE / MANUAL_ZONE 分域，不用白名单把整页放过。
+   · G2 页面级操作无法「与标题同行」（无 h1、core 禁改）→ 只收敛按钮视觉，登记 D1。
+   · G3 名值表 colspan=3 行 → CSS 不能拆格，其余行按 15/35 执行，登记 D4。
+   · G4 Tooltip 需 JS 且本轮只许改本文件 → 登记 D2；已有可复用先例
+     scripts/shared/list-enhance.js 的 .dataset-overflow-tooltip（用户已验收）。
+   · G5 分页原生 select / 字符箭头 → 几何收敛 + 登记 D5（与已验收 dataset 页同口径）。
+   · G6 Trace 记录表 12 列横向溢出 → 清 min-width:max-content 后保持自然列宽。
+   · G7 Trace 无分区头 → 保留现状 + 24px 分区间距替代，登记 D3。
+   · G8 Trace 选项卡取「下划线」（与已验收 metric 页一致；胶囊无规范数值，自拟违铁律 3）。
+   · G9 Trace 字段栅格取 3 列（与已验收 dataset 页一致；4 列值区仅 178px 且 Tooltip 未做）。
+   · G10 直达空态按「未选择/不可用」错误态收敛，不补图、不改 DOM；登记空态图未覆盖。
+   · 额外：报告基本信息表 colspan 行右侧丢线属 A1-C29 同类问题，纯 CSS 修（不登记）。
+   ============================================================================= */
+
+/* =============================================================================
+   0. 设计令牌（与 04-formal-templates/01-设计令牌/tokens.css 同名同值）
+      原型 styles.css 未引入任何 --kj-* 变量；按「一处声明、作用域挂页面根」的做法
+      在此声明，避免改 styles.css 而影响其他 21 个路由。
+   ============================================================================= */
+.eval-page.dataset-detail-page,
+.eval-page.metric-detail-page,
+.eval-page.report-detail-page,
+.eval-page.trace-source-detail-page,
+.eval-page.agentloop-task-detail-page {
+  /* COLORS */
+  --kj-color-brand: #365edf;
+  --kj-color-brand-hover: #244bd8;
+  --kj-color-brand-active: #2b4bb2;
+  --kj-color-text-primary: rgba(39, 48, 75, 0.85);
+  --kj-color-text-secondary: rgba(39, 48, 75, 0.65);
+  --kj-color-text-annotation: rgba(39, 48, 75, 0.45);
+  --kj-color-text-disabled: rgba(39, 48, 75, 0.35);
+  --kj-color-text-placeholder: #c9cdd2;
+  --kj-color-surface: #ffffff;
+  --kj-color-bg-soft: #f7f8fa;
+  --kj-color-bg-selected: #f0f5ff;
+  --kj-color-border: #e5e6eb;
+  --kj-color-border-strong: #dcdfe6;
+  --kj-color-scrollbar-thumb: #b8bfca;
+  --kj-color-focus-halo: rgba(54, 94, 223, 0.08);
+  --kj-color-success: #30bd82;
+  --kj-color-success-bg: #eaf8f2;
+  --kj-color-info: #365edf;
+  --kj-color-info-bg: #eff2fc;
+  --kj-color-warning: #ffb61f;
+  --kj-color-warning-bg: #fff9ed;
+  --kj-color-danger: #e94c35;
+  --kj-color-danger-bg: #fdecea;
+  --kj-color-neutral: rgba(39, 48, 75, 0.65);
+  --kj-color-neutral-bg: #f2f3f5;
+
+  /* SPACING */
+  --kj-space-4: 4px;
+  --kj-space-8: 8px;
+  --kj-space-12: 12px;
+  --kj-space-16: 16px;
+  --kj-space-24: 24px;
+  --kj-space-32: 32px;
+
+  /* TYPOGRAPHY */
+  --kj-font-size-body: 12px;
+  --kj-font-size-title: 14px;
+  --kj-line-height-body: 18px;
+  --kj-line-height-title: 20px;
+  --kj-font-weight-regular: 400;
+  --kj-font-weight-medium: 500;
+  --kj-font-weight-semibold: 600;
+
+  /* SHAPE */
+  --kj-radius-none: 0px;
+  --kj-shadow-none: none;
+
+  /* SEMANTIC SIZES */
+  --kj-control-height: 32px;
+  --kj-table-row-height: 44px;
+  --kj-tag-height: 22px;
+  --kj-pagination-height: 64px;
+
+  /* COMPONENTS */
+  --kj-button-height: 32px;
+  --kj-button-padding-inline: 16px;
+  --kj-button-group-gap: 8px;
+  --kj-table-cell-padding-inline: 16px;
+  --kj-pagination-padding-inline: 24px;
+  --kj-pagination-control-gap: 8px;
+  /* L-B26（2026-11-04）：每页条数改为自定义触发器后，下列 Token 被实际引用，
+     此前未声明 → 取值失效（padding 归 0、箭头被压成 1px、菜单丢投影）。
+     数值与 04-formal-templates/01-设计令牌/tokens.css 逐项一致。 */
+  --kj-input-select-padding-inline: 8px;
+  --kj-select-arrow-size: 7px;
+  --kj-select-arrow-inset-right: 10px;
+  --kj-shadow-popover: 0 4px 12px rgba(29, 33, 41, 0.12);
+  --kj-shadow-none: none;
+
+  /* 页面根：白底、无卡片化、无圆角/投影/渐变（独立详情页 §4 第 60 行） */
+  padding: 0;
+  background: var(--kj-color-surface);
+  color: var(--kj-color-text-primary);
+  font-size: var(--kj-font-size-body);
+  line-height: var(--kj-line-height-body);
+}
+
+/* =============================================================================
+   1. 页头 · 面包屑条（独立详情页 §4 第 62 行；contracts/detail-page.json 61-71）
+      面包屑 12px / text-annotation / 行高 18px / 外边距 0；
+      分隔符 | 左右各 6px、色 border-strong；父级名为可点链接（同色，hover 品牌蓝）。
+      G1-A（用户 2026-10-29 按推荐项执行）：模板「页面 padding-top 21px + 行高内距 3px
+      = 墨迹距页面顶边 24px」由壳层 .main 的 24px 承担，只补偿 3px 半行距：
+      面包屑 margin-top -3px → 盒顶距 .main 顶边 21px、墨迹 24px（与 pagePaddingTopNote 同口径）。
+   ============================================================================= */
+.eval-page.dataset-detail-page .page-breadcrumb,
+.eval-page.agentloop-task-detail-page .page-breadcrumb,
+.eval-page.metric-detail-page .page-breadcrumb,
+.eval-page.agentloop-task-detail-page .page-breadcrumb,
+.eval-page.report-detail-page .page-breadcrumb,
+.eval-page.agentloop-task-detail-page .page-breadcrumb,
+.eval-page.trace-source-detail-page .page-breadcrumb,
+.eval-page.agentloop-task-detail-page .page-breadcrumb,
+.eval-page.agentloop-task-detail-page .page-breadcrumb {
+  display: flex;
+  align-items: center;
+  min-height: var(--kj-line-height-body);
+  /* L-B07：规范要求「整条外边距 0」，与页面顶部的间距由容器 padding-top 承担
+     （独立详情页.md:62；detail-page.json:68 breadcrumbContract.margin: "0"）。
+     此前用 -3px 负外边距凑视觉，属「负边距抵消结构」，规格明确反对。
+     间距改由下方 .main 的 padding-top 提供。
+     L-B20（2026-11-03）：标题行已按 :61/:63 补回，面包屑下边距归 0，
+     面包屑→标题的 18px 由 .detail-header 的上外边距承担。 */
+  margin: 0;
+  color: var(--kj-color-text-annotation);
+  font-size: var(--kj-font-size-body);
+  font-weight: var(--kj-font-weight-regular);
+  line-height: var(--kj-line-height-body);
+}
+
+/* =============================================================================
+   1.1 标题行（独立详情页.md:61 / :63；contracts detail-page.json 72-81 pageTitleContract）
+       页头两段：面包屑条 + 标题行；h1 14px / 600 / 行高 20px / text-primary；
+       标题行外边距 18px 0 16px（上 18 为面包屑盒间距，加行高内距后视觉 24px；下 16）；
+       标题不加横线、图标、投影；页面级操作与标题同行右对齐。
+       节点由 scripts/core/ui.js 的 pageHead() 输出（L-B20），CSS 只负责视觉。
+   ============================================================================= */
+.eval-page.dataset-detail-page .detail-header,
+.eval-page.agentloop-task-detail-page .detail-header,
+.eval-page.metric-detail-page .detail-header,
+.eval-page.agentloop-task-detail-page .detail-header,
+.eval-page.report-detail-page .detail-header,
+.eval-page.agentloop-task-detail-page .detail-header,
+.eval-page.trace-source-detail-page .detail-header,
+.eval-page.agentloop-task-detail-page .detail-header,
+.eval-page.agentloop-task-detail-page .detail-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--kj-space-16);
+  margin: 18px 0 var(--kj-space-16);
+}
+
+.eval-page.dataset-detail-page .detail-page-title,
+.eval-page.agentloop-task-detail-page .detail-page-title,
+.eval-page.metric-detail-page .detail-page-title,
+.eval-page.agentloop-task-detail-page .detail-page-title,
+.eval-page.report-detail-page .detail-page-title,
+.eval-page.agentloop-task-detail-page .detail-page-title,
+.eval-page.trace-source-detail-page .detail-page-title,
+.eval-page.agentloop-task-detail-page .detail-page-title,
+.eval-page.agentloop-task-detail-page .detail-page-title {
+  min-width: 0;
+  margin: 0;
+  color: var(--kj-color-text-primary);
+  font-size: var(--kj-font-size-title);
+  font-weight: var(--kj-font-weight-semibold);
+  line-height: var(--kj-line-height-title);
+  border-bottom: 0;
+  box-shadow: none;
+}
+
+/* 页面级操作：与标题同行右对齐，按钮 32px（§4 第 64 行；按钮组件合同 §1） */
+.eval-page.dataset-detail-page .detail-page-actions,
+.eval-page.agentloop-task-detail-page .detail-page-actions,
+.eval-page.metric-detail-page .detail-page-actions,
+.eval-page.agentloop-task-detail-page .detail-page-actions,
+.eval-page.report-detail-page .detail-page-actions,
+.eval-page.agentloop-task-detail-page .detail-page-actions,
+.eval-page.trace-source-detail-page .detail-page-actions,
+.eval-page.agentloop-task-detail-page .detail-page-actions,
+.eval-page.agentloop-task-detail-page .detail-page-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--kj-button-group-gap);
+}
+
+.eval-page.dataset-detail-page .page-breadcrumb .breadcrumb-path,
+.eval-page.agentloop-task-detail-page .page-breadcrumb .breadcrumb-path,
+.eval-page.metric-detail-page .page-breadcrumb .breadcrumb-path,
+.eval-page.agentloop-task-detail-page .page-breadcrumb .breadcrumb-path,
+.eval-page.report-detail-page .page-breadcrumb .breadcrumb-path,
+.eval-page.agentloop-task-detail-page .page-breadcrumb .breadcrumb-path,
+.eval-page.trace-source-detail-page .page-breadcrumb .breadcrumb-path,
+.eval-page.agentloop-task-detail-page .page-breadcrumb .breadcrumb-path,
+.eval-page.agentloop-task-detail-page .page-breadcrumb .breadcrumb-path {
+  min-width: 0;
+  color: inherit;
+}
+
+/* 父级名是同色可点链接（标签仍为既有 <button>，不改 DOM） */
+.eval-page.dataset-detail-page .page-breadcrumb .breadcrumb-link,
+.eval-page.agentloop-task-detail-page .page-breadcrumb .breadcrumb-link,
+.eval-page.metric-detail-page .page-breadcrumb .breadcrumb-link,
+.eval-page.agentloop-task-detail-page .page-breadcrumb .breadcrumb-link,
+.eval-page.report-detail-page .page-breadcrumb .breadcrumb-link,
+.eval-page.agentloop-task-detail-page .page-breadcrumb .breadcrumb-link,
+.eval-page.trace-source-detail-page .page-breadcrumb .breadcrumb-link,
+.eval-page.agentloop-task-detail-page .page-breadcrumb .breadcrumb-link,
+.eval-page.agentloop-task-detail-page .page-breadcrumb .breadcrumb-link {
+  height: auto;
+  padding: 0;
+  border: 0;
+  border-radius: var(--kj-radius-none);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: inherit;
+}
+
+.eval-page.dataset-detail-page .page-breadcrumb .breadcrumb-link:hover,
+.eval-page.agentloop-task-detail-page .page-breadcrumb .breadcrumb-link:hover,
+.eval-page.metric-detail-page .page-breadcrumb .breadcrumb-link:hover,
+.eval-page.agentloop-task-detail-page .page-breadcrumb .breadcrumb-link:hover,
+.eval-page.report-detail-page .page-breadcrumb .breadcrumb-link:hover,
+.eval-page.agentloop-task-detail-page .page-breadcrumb .breadcrumb-link:hover,
+.eval-page.trace-source-detail-page .page-breadcrumb .breadcrumb-link:hover,
+.eval-page.agentloop-task-detail-page .page-breadcrumb .breadcrumb-link:hover,
+.eval-page.agentloop-task-detail-page .page-breadcrumb .breadcrumb-link:hover {
+  color: var(--kj-color-brand);
+}
+
+/* 分隔符 |：左右各 6px、border-strong（不是 text-annotation） */
+.eval-page.dataset-detail-page .page-breadcrumb .breadcrumb-path > span,
+.eval-page.agentloop-task-detail-page .page-breadcrumb .breadcrumb-path > span,
+.eval-page.metric-detail-page .page-breadcrumb .breadcrumb-path > span,
+.eval-page.agentloop-task-detail-page .page-breadcrumb .breadcrumb-path > span,
+.eval-page.report-detail-page .page-breadcrumb .breadcrumb-path > span,
+.eval-page.agentloop-task-detail-page .page-breadcrumb .breadcrumb-path > span,
+.eval-page.trace-source-detail-page .page-breadcrumb .breadcrumb-path > span,
+.eval-page.agentloop-task-detail-page .page-breadcrumb .breadcrumb-path > span,
+.eval-page.agentloop-task-detail-page .page-breadcrumb .breadcrumb-path > span {
+  padding: 0 6px;
+  color: var(--kj-color-border-strong);
+  font-size: inherit;
+  line-height: inherit;
+}
+
+/* =============================================================================
+   2. 分区（独立详情页 §5；contracts 82-95）
+      分区不加卡片边框/底色/投影，只用间距分组；相邻分区 24px。
+      分区头（2px×12px 竖条 + 12px/600）在两页缺节点，见「规则执行对照表」T2 待整改。
+   ============================================================================= */
+.eval-page.dataset-detail-page .eval-section,
+.eval-page.agentloop-task-detail-page .eval-section,
+.eval-page.metric-detail-page .eval-section,
+.eval-page.agentloop-task-detail-page .eval-section,
+.eval-page.report-detail-page .eval-section,
+.eval-page.agentloop-task-detail-page .eval-section,
+.eval-page.trace-source-detail-page .eval-section,
+.eval-page.agentloop-task-detail-page .eval-section,
+.eval-page.agentloop-task-detail-page .eval-section {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--kj-radius-none);
+  background: transparent;
+  box-shadow: none;
+}
+
+/* 兄弟分区之间 24px（用相邻兄弟选择器，不用 :last-child，避免与 A1-C29 的末行判定混淆） */
+.eval-page.dataset-detail-page .eval-section + .eval-section,
+.eval-page.agentloop-task-detail-page .eval-section + .eval-section,
+.eval-page.metric-detail-page .eval-section + .eval-section,
+.eval-page.agentloop-task-detail-page .eval-section + .eval-section,
+.eval-page.report-detail-page .eval-section + .eval-section,
+.eval-page.agentloop-task-detail-page .eval-section + .eval-section,
+.eval-page.trace-source-detail-page .eval-section + .eval-section,
+.eval-page.agentloop-task-detail-page .eval-section + .eval-section,
+.eval-page.agentloop-task-detail-page .eval-section + .eval-section {
+  margin-top: var(--kj-space-24);
+}
+
+/* =============================================================================
+   3. 字段栅格（独立详情页 §6；contracts fieldGridContract 96-110）
+      3 列等宽、行距 16px、行高 20px；标签与值同色 12px/400 text-primary；
+      标签自带全角冒号、冒号后与值 0 间距；长描述独占整行。
+      G4-A（按推荐项执行）：标签宽度自适应（与参考实现 flex: 0 0 auto 一致），
+      不再固定 76px（76 既非 Token，也与「标签在前值在后、不固定宽度」不符）。
+   ============================================================================= */
+.eval-page.dataset-detail-page .dataset-detail-summary,
+.eval-page.agentloop-task-detail-page .dataset-detail-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: 48px; /* 8 的倍数；参考实现实测 48px */
+  row-gap: var(--kj-space-16);
+  padding: 0 0 var(--kj-space-24); /* 无分区头时用 24px 分区间距分组（§5 末条） */
+}
+
+.eval-page.dataset-detail-page .dataset-detail-summary > div,
+.eval-page.agentloop-task-detail-page .dataset-detail-summary > div {
+  display: flex;
+  align-items: baseline;
+  gap: 0; /* 冒号后与值之间不加间距 */
+  min-width: 0;
+  min-height: 20px;
+  color: var(--kj-color-text-primary);
+  font-size: var(--kj-font-size-body);
+  font-weight: var(--kj-font-weight-regular);
+  line-height: var(--kj-line-height-title); /* 字段行高 20px */
+}
+
+.eval-page.dataset-detail-page .dataset-detail-summary > div > span,
+.eval-page.agentloop-task-detail-page .dataset-detail-summary > div > span {
+  flex: 0 0 auto; /* G4-A：标签宽度自适应 */
+  color: var(--kj-color-text-primary);
+  font-size: var(--kj-font-size-body);
+  font-weight: var(--kj-font-weight-regular);
+  line-height: inherit;
+  white-space: nowrap;
+}
+
+/* 标签末尾自带全角冒号（规范原文「：」），冒号与值间距 0 */
+.eval-page.dataset-detail-page .dataset-detail-summary > div > span::after,
+.eval-page.agentloop-task-detail-page .dataset-detail-summary > div > span::after {
+  content: "：";
+}
+
+.eval-page.dataset-detail-page .dataset-detail-summary > div > b,
+.eval-page.agentloop-task-detail-page .dataset-detail-summary > div > b {
+  min-width: 0;
+  color: var(--kj-color-text-primary);
+  font-size: var(--kj-font-size-body);
+  font-weight: var(--kj-font-weight-regular);
+  line-height: inherit;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* L-B22（2026-11-03 用户反馈）：名称与描述同一行排列。
+   名称占第 1 列，描述占第 2–3 列（仍为 3 列栅格、同页不混列数，§6:77）。
+   规范 §6:80「长描述字段独占整行（grid-column: 1 / -1）」针对「长描述」；
+   本字段为 29 字短描述，2 列宽（约 740px）内可完整显示，不构成长描述。
+   若后续出现超长描述，值仍按本条的 overflow-wrap 换行，不会截断。 */
+.eval-page.dataset-detail-page .dataset-detail-summary > .dataset-detail-description,
+.eval-page.agentloop-task-detail-page .dataset-detail-summary > .dataset-detail-description {
+  grid-column: 2 / -1;
+}
+
+.eval-page.dataset-detail-page .dataset-detail-summary > .dataset-detail-description > b,
+.eval-page.agentloop-task-detail-page .dataset-detail-summary > .dataset-detail-description > b {
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+  white-space: normal;
+}
+
+/* =============================================================================
+   4. 分区内的数据表（独立详情页 §7 第 88 行；contracts inSectionTableContract 111-122）
+      与常规列表页表格同一组件同一标准：外框 1px border、表头与行 44px、
+      表头 12/500/bg-soft、行 12/400/text-primary、行分隔线 border、单元格左右 16px。
+      G6-A（按推荐项执行）：本页无固定操作列（预览表字段为 input/expected_output/tag），
+      不存在 .table-frame；外框归 .table-scroll，table 自身边框归 0
+      （《表格与固定操作列》§1 第 40 行「.table-scroll / .data-table 不得绘制外框」在
+       无操作列场景下的等价归属，与列表页任务已确立口径一致）。
+      G15-A：清除 min-width: max-content，避免无谓横向溢出。
+   ============================================================================= */
+.eval-page.dataset-detail-page .table-scroll,
+.eval-page.agentloop-task-detail-page .table-scroll,
+.eval-page.metric-detail-page .table-scroll,
+.eval-page.agentloop-task-detail-page .table-scroll,
+.eval-page.report-detail-page .table-scroll,
+.eval-page.agentloop-task-detail-page .table-scroll,
+.eval-page.trace-source-detail-page .table-scroll,
+.eval-page.agentloop-task-detail-page .table-scroll,
+.eval-page.agentloop-task-detail-page .table-scroll {
+  border: 1px solid var(--kj-color-border);
+  background: var(--kj-color-surface);
+}
+
+.eval-page.dataset-detail-page .table,
+.eval-page.agentloop-task-detail-page .table,
+.eval-page.metric-detail-page .table,
+.eval-page.agentloop-task-detail-page .table,
+.eval-page.report-detail-page .table,
+.eval-page.agentloop-task-detail-page .table,
+.eval-page.trace-source-detail-page .table,
+.eval-page.agentloop-task-detail-page .table,
+.eval-page.agentloop-task-detail-page .table {
+  border: 0;
+  min-width: 0;
+  border-radius: var(--kj-radius-none);
+  background: transparent;
+}
+
+/* 横线归属（A1-C29 三条；2026-11-03 L-B20 改为 is-last-visible 判定）：
+   1. 末行不画 border-bottom —— 每个单元格画 border-bottom，末条可见行由
+      scripts/shared/list-enhance.js 打上的 .is-last-visible 撤线，底边线由 .table-scroll 外框唯一提供；
+   2. 不用 :last-child 判定末行 —— 改用「当前实际渲染的可见行」标记类，行集合变化后由增强层重算；
+   3. 相邻 1px 不叠加 —— 每条线只有一个绘制者：表头下边线由 thead th 画，行下边线由该行自己画。 */
+.eval-page.dataset-detail-page .table th,
+.eval-page.agentloop-task-detail-page .table th,
+.eval-page.metric-detail-page .table th,
+.eval-page.agentloop-task-detail-page .table th,
+.eval-page.report-detail-page .table th,
+.eval-page.agentloop-task-detail-page .table th,
+.eval-page.trace-source-detail-page .table th,
+.eval-page.agentloop-task-detail-page .table th,
+.eval-page.agentloop-task-detail-page .table th {
+  height: var(--kj-table-row-height);
+  padding: 0 var(--kj-table-cell-padding-inline);
+  border-bottom: 1px solid var(--kj-color-border);
+  background: var(--kj-color-bg-soft);
+  color: var(--kj-color-text-primary);
+  font-size: var(--kj-font-size-body);
+  font-weight: var(--kj-font-weight-medium);
+  line-height: var(--kj-line-height-body);
+  text-align: left;
+  white-space: nowrap;
+}
+
+/* L-B19：行高靠「单元格内容高度」撑，不用固定 height。
+   《独立详情页》§88 要求数据行 44px（常规单行基准），但固定 height 会把换行后的
+   长文本压掉（report 页「评分理由 / 优化建议」是长文本列）。
+   ⚠ table-cell 不支持 min-height，用 padding + line-height 组合实现：
+     单行 = 18px 行高 + 上下各 13px 内边距 = 44px；
+     长文本换行时行高自然增长，不被裁切。
+   ⚠ 不用 compact-table 的 38px/40px 旧值（那是原型遗留，规范要求 44px）。 */
+.eval-page.dataset-detail-page .table td,
+.eval-page.agentloop-task-detail-page .table td,
+.eval-page.metric-detail-page .table td,
+.eval-page.agentloop-task-detail-page .table td,
+.eval-page.report-detail-page .table td,
+.eval-page.agentloop-task-detail-page .table td,
+.eval-page.trace-source-detail-page .table td,
+.eval-page.agentloop-task-detail-page .table td,
+.eval-page.agentloop-task-detail-page .table td {
+  /* 44px 精确行高：min-height + border-box，长文本时由内容撑开。
+     规范 §89 已给出实现要点：「height: 44px + line-height: 18px + padding: 12px 16px 实测正好 44px」。
+     但 report 长文本列需要可增长，故用 min-height 保底、height:auto 允许撑开。 */
+  height: auto !important;
+  min-height: var(--kj-table-row-height) !important;
+  padding-top: 12px !important;
+  padding-bottom: 13px !important;
+  line-height: var(--kj-line-height-body) !important;
+  vertical-align: middle;
+  box-sizing: border-box;
+  padding: 0 var(--kj-table-cell-padding-inline);
+  border-top: 0;
+  border-bottom: 1px solid var(--kj-color-border);
+  border-color: var(--kj-color-border);
+  color: var(--kj-color-text-primary);
+  font-size: var(--kj-font-size-body);
+  font-weight: var(--kj-font-weight-regular);
+  line-height: var(--kj-line-height-body);
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+/* A1-C29 第 1 + 2 条：末条可见行不画下边线（类名由增强层按实际渲染行标记） */
+.eval-page.dataset-detail-page .table tbody tr.is-last-visible > *,
+.eval-page.agentloop-task-detail-page .table tbody tr.is-last-visible > *,
+.eval-page.metric-detail-page .table tbody tr.is-last-visible > *,
+.eval-page.agentloop-task-detail-page .table tbody tr.is-last-visible > *,
+.eval-page.report-detail-page .table tbody tr.is-last-visible > *,
+.eval-page.agentloop-task-detail-page .table tbody tr.is-last-visible > *,
+.eval-page.trace-source-detail-page .table tbody tr.is-last-visible > *,
+.eval-page.agentloop-task-detail-page .table tbody tr.is-last-visible > *,
+.eval-page.agentloop-task-detail-page .table tbody tr.is-last-visible > * {
+  /* 只撤宽度，不用 border-bottom 简写：简写会把 border-color 重置为 currentColor
+     （实测末行 border-bottom-color 变成 text-primary）。规范要求行线为 --kj-color-border。 */
+  border-bottom-width: 0;
+}
+
+/* A1 行高修正（2026-11-03 L-B20）：含 .tag / .status 的单元格里，徽标高 22px 以
+   inline-flex + baseline 参与行盒，把 18px 行盒撑到 23px → 12 + 23 + 13 = 48px。
+   规范要求行高 44px（独立详情页.md:88/89），故该格上下内边距收敛为 10.5px：
+   22（徽标高）+ 10.5 + 10.5 = 43 + 行盒余量 1 = 44px。仅作用于含徽标的单元格。 */
+.eval-page.dataset-detail-page .table td:has(.tag),
+.eval-page.agentloop-task-detail-page .table td:has(.tag),
+.eval-page.dataset-detail-page .table td:has(.status),
+.eval-page.agentloop-task-detail-page .table td:has(.status),
+.eval-page.metric-detail-page .table td:has(.tag),
+.eval-page.agentloop-task-detail-page .table td:has(.tag),
+.eval-page.metric-detail-page .table td:has(.status),
+.eval-page.agentloop-task-detail-page .table td:has(.status),
+.eval-page.report-detail-page .table td:has(.tag),
+.eval-page.agentloop-task-detail-page .table td:has(.tag),
+.eval-page.report-detail-page .table td:has(.status),
+.eval-page.agentloop-task-detail-page .table td:has(.status),
+.eval-page.trace-source-detail-page .table td:has(.tag),
+.eval-page.agentloop-task-detail-page .table td:has(.tag),
+.eval-page.agentloop-task-detail-page .table td:has(.tag),
+.eval-page.trace-source-detail-page .table td:has(.status),
+.eval-page.agentloop-task-detail-page .table td:has(.status),
+.eval-page.agentloop-task-detail-page .table td:has(.status) {
+  padding-top: 10.5px !important;
+  padding-bottom: 10.5px !important;
+}
+
+/* A1 行高修正（评分明细表）：末列「查看样本」是 inline-block 按钮，middle 对齐
+   会多出 0.89px 行盒，导致 44.89px。归位为基线对齐后回到 44px。 */
+.eval-page.report-detail-page .report-metrics-table td .link,
+.eval-page.agentloop-task-detail-page .report-metrics-table td .link {
+  vertical-align: baseline;
+}
+
+/* =============================================================================
+   L-B23 任务详情三张表：把「多行单元格」收回单行，行高落回 44px。
+   规范依据：
+     · 常规列表页.md:111「表头和行高均为 44px」
+     · 常规列表页.md:112「单元格左右内边距 16px，正文不加粗，普通内容默认不换行」
+   1) 运行记录「执行进度」列原本是 <span>100%</span><small>已处理…</small> 两行，
+      信息量不变、改为同一行并列（100% · 已处理 300 / 300 条）。
+   2) 版本记录「选择」列的 checkbox 带 margin-bottom:3px，把基线抬高 0.5px；
+      版本列「当前」Tag 22px 高于 18px 行盒，与 A1 同类，给该格 10.5px 内边距。
+   ============================================================================= */
+/* 执行进度列：原设计是「100%」+「已处理 300 / 300 条」两行。
+   ⚠ 2026-11-04 修正：此前为压到 44px 把它改成同一行（display:inline），
+   实测列宽仅 130px（colgroup 固定），一行放不下 → 文字溢出压住「开始时间」列。
+   规范：独立详情页.md:88「数据行 44px」是**单行基准**；常规列表页.md:112
+   「普通内容默认不换行」针对的是可省略的单值，本列是两段信息。
+   按用户 2026-11-04 口径「长文本换行时行高允许增长，不要固定 height 压掉文字」，
+   恢复两行结构：行高随内容增高（实测 64.8px），文字不重叠、不裁切。 */
+.eval-page.agentloop-task-detail-page .table td.run-metric-cell {
+  white-space: normal;
+}
+
+.eval-page.agentloop-task-detail-page .run-metric-cell small {
+  display: block;
+  margin: var(--kj-space-4) 0 0;
+  font-size: var(--kj-font-size-body);
+  line-height: var(--kj-line-height-body);
+  color: var(--kj-color-text-annotation);
+  white-space: nowrap;
+}
+
+/* 2026-11-05 用户指出「复选框都不居中，上下边距不一致」。
+   本表复选框在原型 task-versions.css:6 里是 14×14 + accent-color（浏览器原生外观），
+   与本层及列表层统一的自定义复选框（15×15、白底、1px #d9dee8、方角、品牌色勾选）
+   不一致，且尺寸小 1px。
+   → 在此按《分页与列表浮层》§4.1:51 的登记值重绘，尺寸/边框/圆角/勾选态全部对齐，
+    并对齐方式补 vertical-align: middle（44px 行内上下各 14.5px）。
+   ⚠ 页面作用域限定到 task-detail，不影响其它页面。 */
+.eval-page.agentloop-task-detail-page .task-version-table tbody input[type="checkbox"] {
+  box-sizing: border-box;
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  border: 1px solid #d9dee8;
+  border-radius: var(--kj-radius-none);
+  background-color: var(--kj-color-surface);
+  background-image: none;
+  appearance: none;
+  -webkit-appearance: none;
+  vertical-align: middle;
+  cursor: pointer;
+}
+
+.eval-page.agentloop-task-detail-page .task-version-table tbody input[type="checkbox"]:hover {
+  border-color: var(--kj-color-brand);
+}
+
+.eval-page.agentloop-task-detail-page .task-version-table tbody input[type="checkbox"]:checked {
+  border-color: var(--kj-color-brand);
+  background-color: var(--kj-color-brand);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath d='M1.6 5.2 4 7.6 8.4 2.8' fill='none' stroke='%23ffffff' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-position: center;
+  background-size: 10px 10px;
+  background-repeat: no-repeat;
+}
+
+.eval-page.agentloop-task-detail-page .task-version-table tbody input[type="checkbox"]:focus-visible {
+  outline: 2px solid var(--kj-color-focus-halo);
+  outline-offset: 0;
+}
+
+/* 2026-11-05 二轮：用户指出「版本记录选框样式不对」。
+   复核发现上面这条实现里的边框色 `#d9dee8` **不是任何已登记 Token**：
+     · tokens.css 只有 --kj-color-border(#e5e6eb) 与 --kj-color-border-strong(#dcdfe6)
+     · STD-COMP-CHECKBOX 登记依赖 `STD-COLOR-BORDER-DEFAULT = #E3E6EB`（A2-token-calibration L46）
+     · 金标准 `01-golden-template/screenshots/多选框示例.png` 像素实测：未选中框描边
+       为 rgb(227,230,235) = #E3E6EB，内部 #fff，外框 16×15px
+   本段把边框色从 `#d9dee8` 改为已登记值，并让「版本记录」与其它已验收页面的
+   复选框保持同一套参数（16×16、圆角 0、白底、品牌勾选 + 白色对勾 10×8）。
+   勾选图形沿用《表单抽屉》§7.3 L436 已登记 path（viewBox 0 0 10 8）。 */
+
+.eval-page.agentloop-task-detail-page .task-version-table tbody input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  border: 1px solid #e3e6eb;
+  border-radius: var(--kj-radius-none);
+  background-color: var(--kj-color-surface);
+  background-image: none;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 10px 8px;
+  appearance: none;
+  -webkit-appearance: none;
+  vertical-align: middle;
+  cursor: pointer;
+  box-shadow: none;
+}
+
+.eval-page.agentloop-task-detail-page .task-version-table tbody input[type="checkbox"]:hover {
+  border-color: var(--kj-color-brand);
+}
+
+.eval-page.agentloop-task-detail-page .task-version-table tbody input[type="checkbox"]:checked {
+  border-color: var(--kj-color-brand);
+  background-color: var(--kj-color-brand);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 8'%3E%3Cpath d='M1 4l2.5 2.5L9 1' fill='none' stroke='%23ffffff' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-size: 10px 8px;
+}
+
+/* 半选：品牌底 + 白色横线 */
+.eval-page.agentloop-task-detail-page .task-version-table tbody input[type="checkbox"]:indeterminate {
+  border-color: var(--kj-color-brand);
+  background-color: var(--kj-color-brand);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 2'%3E%3Cpath d='M1 1h8' fill='none' stroke='%23ffffff' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-size: 10px 2px;
+}
+
+/* Disabled */
+.eval-page.agentloop-task-detail-page .task-version-table tbody input[type="checkbox"]:disabled {
+  border-color: var(--kj-color-border);
+  background-color: var(--kj-color-bg-soft);
+  cursor: not-allowed;
+}
+
+.eval-page.agentloop-task-detail-page .task-version-table tbody input[type="checkbox"]:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* 3) 操作列的 .link 按钮原本 vertical-align: middle，inline-block 按 middle 对齐会
+      多出 0.89px 行盒（44.89px）——与报告页评分明细表同因（同规则已在 §4 修过）。
+      归一为基线对齐后回到 44px。 */
+.eval-page.agentloop-task-detail-page .table td .link {
+  vertical-align: baseline;
+}
+
+/* 行 Hover 使用 bg-soft（contracts 121 rowHover），不加位移/投影 */
+.eval-page.dataset-detail-page .dataset-preview-table tbody tr:hover > td,
+.eval-page.agentloop-task-detail-page .dataset-preview-table tbody tr:hover > td {
+  background: var(--kj-color-bg-soft);
+}
+
+/* 数据单元格超长省略（Tooltip 见待整改 T3） */
+.eval-page.dataset-detail-page .dataset-preview-table td,
+.eval-page.agentloop-task-detail-page .dataset-preview-table td {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* =============================================================================
+   5. 名值表（独立详情页 §7 第 89 行；contracts nameValueTableContract 123-133）
+      外框 1px、行高 44px、行分隔线 border、单元格左右 16px；
+      标签列 th：bg-soft、12/400/text-primary、右对齐；
+      值列 td：12/400/text-primary、等宽字体、overflow-wrap:anywhere；
+      table-layout:fixed，两列变体 15%/35%（本页 4 列 = 两对，故 15/35/15/35）。
+      G7-A（按推荐项执行）：表宽 100%（原 820px 非 Token、非参考实现值）。
+      G9-A / G8-A 见「规则执行对照表」T4、T5。
+   ============================================================================= */
+.eval-page.metric-detail-page .metric-basic-info-table,
+.eval-page.agentloop-task-detail-page .metric-basic-info-table {
+  width: 100%;
+  border: 0;
+  table-layout: fixed;
+}
+
+.eval-page.metric-detail-page .metric-basic-info-table th,
+.eval-page.agentloop-task-detail-page .metric-basic-info-table th {
+  height: var(--kj-table-row-height);
+  text-align: right;
+  font-weight: var(--kj-font-weight-regular);
+}
+
+.eval-page.metric-detail-page .metric-basic-info-table td,
+.eval-page.agentloop-task-detail-page .metric-basic-info-table td {
+  height: var(--kj-table-row-height);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+/* 列宽改用 <colgroup> 声明（与参考实现 独立详情页参考实现.html:341 同写法）：
+   15% / 35% / 15% / 35%（contracts detail-page.json:132）。
+   之前写在 th/td 上，遇到跨列行会失真；改成 col 之后每一行都严格按同一套列宽渲染，
+   「空位补空单元格」的空 th / 空 td 也自动落在正确列上。 */
+.eval-page.metric-detail-page .metric-basic-info-table .metric-kv-col-label,
+.eval-page.agentloop-task-detail-page .metric-basic-info-table .metric-kv-col-label {
+  width: 15%;
+}
+
+.eval-page.metric-detail-page .metric-basic-info-table .metric-kv-col-value,
+.eval-page.agentloop-task-detail-page .metric-basic-info-table .metric-kv-col-value {
+  width: 35%;
+}
+
+/* 空位单元格：只保留列宽与底色（th 走 bg-soft），不做任何内容装饰 */
+.eval-page.metric-detail-page .metric-basic-info-table .metric-empty-cell,
+.eval-page.agentloop-task-detail-page .metric-basic-info-table .metric-empty-cell {
+  padding: 0 var(--kj-table-cell-padding-inline);
+}
+
+/* -----------------------------------------------------------------------------
+   L-B29 名值表的竖向分隔线（2026-11-04 用户指出「跟我的标准样式不一样」）
+   规范：独立详情页参考实现.html:142-158 的 .kv-table 同时声明
+     `border-bottom: 1px …` **与** `border-right: 1px solid var(--kj-color-border)`，
+     并额外 `th:last-child / td:last-child { border-right: 0 }`。
+   对照：同文件 .data-table（第 216-231 行）只有 border-bottom、没有 border-right，
+         所以数据表不带竖线是对的；名值表必须带。
+   我此前只做了 border-bottom，导致三张名值表的列间竖线全部缺失、只剩外框。
+   —— 与 A1-C29 的关系：那是「最后一条可见**数据行**」的横线约束，针对行；
+      这里的 :last-child 针对**列**，参考实现即如此，不冲突。
+   ----------------------------------------------------------------------------- */
+.eval-page.metric-detail-page .metric-basic-info-table th,
+.eval-page.agentloop-task-detail-page .metric-basic-info-table th,
+.eval-page.metric-detail-page .metric-basic-info-table td,
+.eval-page.agentloop-task-detail-page .metric-basic-info-table td,
+.eval-page.report-detail-page .report-basic-table th,
+.eval-page.agentloop-task-detail-page .report-basic-table th,
+.eval-page.report-detail-page .report-basic-table td,
+.eval-page.agentloop-task-detail-page .report-basic-table td,
+.eval-page.agentloop-task-detail-page .task-basic-info-table th,
+.eval-page.agentloop-task-detail-page .task-basic-info-table td {
+  border-right: 1px solid var(--kj-color-border);
+}
+
+/* 任务详情·三个分区一律铺满内容区（100% = 1208px）。
+   原型的限宽导致同页宽度不齐（2026-11-04 用户指出「下面那两个列表不对」）：
+     · styles.css:6809      `.task-basic-info-section   { max-width:1080px }`  → 基本信息窄 128
+     · styles/task-versions.css:1 `.task-version-history-section { max-width:1080px }` → 版本记录窄 128
+   规范依据：独立详情页.md:88「详情页内表格与《常规列表页》表格为同一组件同一标准」；
+             常规列表页.md:111「一个外框、一个横向滚动层、一条固定操作轨道」——
+             列表表在列表页是铺满内容区的，详情页内复用同一标准就不能各自限宽；
+             参考实现 独立详情页参考实现.html:135 `.kv-table { width:100% }`。
+   ⚠ 这里是按页面作用域放开，不改原型 styles.css / task-versions.css。 */
+.eval-page.agentloop-task-detail-page .task-basic-info-section,
+.eval-page.agentloop-task-detail-page .task-version-history-section {
+  max-width: none;
+  width: 100%;
+}
+
+/* 左右两侧由 .table-scroll 的外框承担，单元格自身不得再画（避免与外框叠加成 2px）。
+   ⚠ task 表必须显式归零：原型 styles.css:6819
+     `.task-basic-info-table th, td { border: 1px solid #eaecf0 }` 给了四边边框，
+     本层只覆盖了上/下/右，左边线残留 → 与外框左边线并排成 4 设备像素（2 CSS px）。 */
+.eval-page.metric-detail-page .metric-basic-info-table th,
+.eval-page.agentloop-task-detail-page .metric-basic-info-table th,
+.eval-page.metric-detail-page .metric-basic-info-table td,
+.eval-page.agentloop-task-detail-page .metric-basic-info-table td,
+.eval-page.report-detail-page .report-basic-table th,
+.eval-page.agentloop-task-detail-page .report-basic-table th,
+.eval-page.report-detail-page .report-basic-table td,
+.eval-page.agentloop-task-detail-page .report-basic-table td,
+.eval-page.agentloop-task-detail-page .task-basic-info-table th,
+.eval-page.agentloop-task-detail-page .task-basic-info-table td {
+  border-left: 0;
+}
+
+/* 最后一列由 .table-scroll 的外框右边线承担，单元格自身不再画（避免叠加成 2px） */
+.eval-page.metric-detail-page .metric-basic-info-table th:last-child,
+.eval-page.agentloop-task-detail-page .metric-basic-info-table th:last-child,
+.eval-page.metric-detail-page .metric-basic-info-table td:last-child,
+.eval-page.agentloop-task-detail-page .metric-basic-info-table td:last-child,
+.eval-page.report-detail-page .report-basic-table th:last-child,
+.eval-page.agentloop-task-detail-page .report-basic-table th:last-child,
+.eval-page.report-detail-page .report-basic-table td:last-child,
+.eval-page.agentloop-task-detail-page .report-basic-table td:last-child,
+.eval-page.agentloop-task-detail-page .task-basic-info-table th:last-child,
+.eval-page.agentloop-task-detail-page .task-basic-info-table td:last-child {
+  border-right: 0;
+}
+
+/* =============================================================================
+   6. 分页（独立详情页 §7 第 91 行；分页与列表浮层 §1-§3）
+      紧贴表格共用一条 1px 连接线（表格外框下边框；分页顶部边框 0）；
+      高 64px、左右内边距 24px、页码控件 32×32、控件间距 8px、最右控件到外框 24px；
+      圆角 0（A1-C25 第 2 条：Pagination 属普通矩形）。
+      原生 <select> 与字符箭头见待整改 T1（需交互改造，本轮不伪造）。
+   ============================================================================= */
+.eval-page.dataset-detail-page .table-pagination,
+.eval-page.agentloop-task-detail-page .table-pagination,
+.eval-page.metric-detail-page .table-pagination,
+.eval-page.agentloop-task-detail-page .table-pagination,
+.eval-page.report-detail-page .table-pagination,
+.eval-page.agentloop-task-detail-page .table-pagination,
+.eval-page.trace-source-detail-page .table-pagination,
+.eval-page.agentloop-task-detail-page .table-pagination,
+.eval-page.agentloop-task-detail-page .table-pagination {
+  min-height: var(--kj-pagination-height);
+  padding: 0 var(--kj-pagination-padding-inline);
+  border-width: 0 1px 1px 1px;
+  border-style: solid;
+  border-color: var(--kj-color-border);
+  border-radius: var(--kj-radius-none);
+  background: var(--kj-color-surface);
+  color: var(--kj-color-text-secondary);
+  font-size: var(--kj-font-size-body);
+  line-height: var(--kj-line-height-body);
+}
+
+.eval-page.dataset-detail-page .table-pagination-left,
+.eval-page.agentloop-task-detail-page .table-pagination-left,
+.eval-page.metric-detail-page .table-pagination-left,
+.eval-page.agentloop-task-detail-page .table-pagination-left,
+.eval-page.report-detail-page .table-pagination-left,
+.eval-page.agentloop-task-detail-page .table-pagination-left,
+.eval-page.trace-source-detail-page .table-pagination-left,
+.eval-page.agentloop-task-detail-page .table-pagination-left,
+.eval-page.agentloop-task-detail-page .table-pagination-left {
+  color: var(--kj-color-text-secondary);
+  font-size: var(--kj-font-size-body);
+}
+
+.eval-page.dataset-detail-page .table-pagination-right,
+.eval-page.agentloop-task-detail-page .table-pagination-right,
+.eval-page.metric-detail-page .table-pagination-right,
+.eval-page.agentloop-task-detail-page .table-pagination-right,
+.eval-page.report-detail-page .table-pagination-right,
+.eval-page.agentloop-task-detail-page .table-pagination-right,
+.eval-page.trace-source-detail-page .table-pagination-right,
+.eval-page.agentloop-task-detail-page .table-pagination-right,
+.eval-page.agentloop-task-detail-page .table-pagination-right {
+  gap: var(--kj-pagination-control-gap);
+}
+
+.eval-page.dataset-detail-page .table-pagination .page-num,
+.eval-page.agentloop-task-detail-page .table-pagination .page-num,
+.eval-page.dataset-detail-page .table-pagination .page-arrow,
+.eval-page.agentloop-task-detail-page .table-pagination .page-arrow,
+.eval-page.metric-detail-page .table-pagination .page-num,
+.eval-page.agentloop-task-detail-page .table-pagination .page-num,
+.eval-page.metric-detail-page .table-pagination .page-arrow,
+.eval-page.agentloop-task-detail-page .table-pagination .page-arrow,
+.eval-page.report-detail-page .table-pagination .page-num,
+.eval-page.agentloop-task-detail-page .table-pagination .page-num,
+.eval-page.report-detail-page .table-pagination .page-arrow,
+.eval-page.agentloop-task-detail-page .table-pagination .page-arrow,
+.eval-page.trace-source-detail-page .table-pagination .page-num,
+.eval-page.agentloop-task-detail-page .table-pagination .page-num,
+.eval-page.agentloop-task-detail-page .table-pagination .page-num,
+.eval-page.trace-source-detail-page .table-pagination .page-arrow,
+.eval-page.agentloop-task-detail-page .table-pagination .page-arrow,
+.eval-page.agentloop-task-detail-page .table-pagination .page-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--kj-control-height);
+  min-width: var(--kj-control-height);
+  height: var(--kj-control-height);
+  padding: 0;
+  margin: 0;
+  /* 分页与列表浮层 §1：页码/上一页/下一页 32×32；A1-C25：普通矩形 0 圆角。
+     与常规列表页同一标准（list-standard.css 的 page-num/page-arrow 逐项对齐）：
+     默认 1px border-strong + 白底 + text-primary。 */
+  border: 1px solid var(--kj-color-border-strong);
+  border-radius: var(--kj-radius-none);
+  background: var(--kj-color-surface);
+  color: var(--kj-color-text-primary);
+  font-size: var(--kj-font-size-body);
+  font-weight: var(--kj-font-weight-regular);
+  line-height: var(--kj-line-height-body);
+  box-shadow: var(--kj-shadow-none);
+}
+
+/* Hover：品牌边框 + 品牌文字（§1「Hover 使用品牌边框/文字」） */
+.eval-page.dataset-detail-page .table-pagination .page-num:hover,
+.eval-page.agentloop-task-detail-page .table-pagination .page-num:hover,
+.eval-page.dataset-detail-page .table-pagination .page-arrow:hover,
+.eval-page.agentloop-task-detail-page .table-pagination .page-arrow:hover,
+.eval-page.metric-detail-page .table-pagination .page-num:hover,
+.eval-page.agentloop-task-detail-page .table-pagination .page-num:hover,
+.eval-page.metric-detail-page .table-pagination .page-arrow:hover,
+.eval-page.agentloop-task-detail-page .table-pagination .page-arrow:hover,
+.eval-page.report-detail-page .table-pagination .page-num:hover,
+.eval-page.agentloop-task-detail-page .table-pagination .page-num:hover,
+.eval-page.report-detail-page .table-pagination .page-arrow:hover,
+.eval-page.agentloop-task-detail-page .table-pagination .page-arrow:hover,
+.eval-page.trace-source-detail-page .table-pagination .page-num:hover,
+.eval-page.agentloop-task-detail-page .table-pagination .page-num:hover,
+.eval-page.trace-source-detail-page .table-pagination .page-arrow:hover,
+.eval-page.agentloop-task-detail-page .table-pagination .page-arrow:hover,
+.eval-page.agentloop-task-detail-page .table-pagination .page-num:hover,
+.eval-page.agentloop-task-detail-page .table-pagination .page-arrow:hover {
+  border-color: var(--kj-color-brand);
+  background: var(--kj-color-surface);
+  color: var(--kj-color-brand);
+}
+
+.eval-page.dataset-detail-page .table-pagination .page-num.active,
+.eval-page.agentloop-task-detail-page .table-pagination .page-num.active,
+.eval-page.metric-detail-page .table-pagination .page-num.active,
+.eval-page.agentloop-task-detail-page .table-pagination .page-num.active,
+.eval-page.report-detail-page .table-pagination .page-num.active,
+.eval-page.agentloop-task-detail-page .table-pagination .page-num.active,
+.eval-page.trace-source-detail-page .table-pagination .page-num.active,
+.eval-page.agentloop-task-detail-page .table-pagination .page-num.active,
+.eval-page.agentloop-task-detail-page .table-pagination .page-num.active {
+  border-color: var(--kj-color-brand);
+  background: var(--kj-color-brand);
+  color: var(--kj-color-surface);
+}
+
+/* 每页条数触发器按几何收敛到 96×32、方角、Strong Border、次要不透明文字
+   （自定义触发器与菜单属 T1 待整改，本轮只收敛原生控件的几何与配色） */
+.eval-page.dataset-detail-page .table-pagination .page-size-select select,
+.eval-page.agentloop-task-detail-page .table-pagination .page-size-select select,
+.eval-page.metric-detail-page .table-pagination .page-size-select select,
+.eval-page.agentloop-task-detail-page .table-pagination .page-size-select select,
+.eval-page.report-detail-page .table-pagination .page-size-select select,
+.eval-page.agentloop-task-detail-page .table-pagination .page-size-select select,
+.eval-page.trace-source-detail-page .table-pagination .page-size-select select,
+.eval-page.agentloop-task-detail-page .table-pagination .page-size-select select,
+.eval-page.agentloop-task-detail-page .table-pagination .page-size-select select {
+  width: 96px;
+  height: var(--kj-control-height);
+  padding: 0 var(--kj-space-8);
+  border: 1px solid var(--kj-color-border-strong);
+  border-radius: var(--kj-radius-none);
+  background: var(--kj-color-surface);
+  color: var(--kj-color-text-secondary);
+  font-size: var(--kj-font-size-body);
+  line-height: var(--kj-line-height-body);
+}
+
+.eval-page.dataset-detail-page .table-pagination .page-size-select,
+.eval-page.agentloop-task-detail-page .table-pagination .page-size-select,
+.eval-page.metric-detail-page .table-pagination .page-size-select,
+.eval-page.agentloop-task-detail-page .table-pagination .page-size-select,
+.eval-page.report-detail-page .table-pagination .page-size-select,
+.eval-page.agentloop-task-detail-page .table-pagination .page-size-select,
+.eval-page.trace-source-detail-page .table-pagination .page-size-select,
+.eval-page.agentloop-task-detail-page .table-pagination .page-size-select,
+.eval-page.agentloop-task-detail-page .table-pagination .page-size-select {
+  color: var(--kj-color-text-secondary);
+  font-size: var(--kj-font-size-body);
+}
+
+/* =============================================================================
+   7. 视图切换控件（四页：metric / trace / task-detail）
+      ⚠ 规范归属冲突（如实登记，不写成"符合规范"）：
+        · 独立详情页.md:92「分区内切换视图用选项卡组件：默认下划线选项卡或胶囊选项卡，二选一」
+        · 页面结构与抽屉内容.md:69「只在独立详情页合同中登记一种变体：下划线选项卡」
+        · 分段控件登记为 monitoring-overview 页面专属：B6-page-template-registry.md:123
+          「`segmented-control`… 只允许本页使用，不登记为通用组件」
+      用户在 2026-11-03 以图 1（近 7 天 / 近 30 天 / 自定义）为样式参考，要求把详情页
+      视图切换改成分段控件。本轮按用户明确要求执行，参数一律取自规范的精确值
+      （监控概览.md:134「每项 64 × 32px、1px 边框首尾相接、选中态品牌色文字与边框」），
+      不凭截图目测。该形态属跨模板借用，与上述两条详情页条款冲突，需人工裁决是否回填标准。
+   ============================================================================= */
+.eval-page.metric-detail-page .tabs,
+.eval-page.agentloop-task-detail-page .tabs,
+.eval-page.trace-source-detail-page .view-tabs,
+.eval-page.agentloop-task-detail-page .view-tabs,
+.eval-page.agentloop-task-detail-page .tabs {
+  display: inline-flex;
+  align-items: stretch;
+  gap: 0;
+  height: var(--kj-control-height);
+  margin: 0 0 var(--kj-space-16);
+  border: 0;
+  border-radius: var(--kj-radius-none);
+  background: transparent;
+}
+
+.eval-page.metric-detail-page .tabs .tab,
+.eval-page.agentloop-task-detail-page .tabs .tab,
+.eval-page.trace-source-detail-page .view-tabs > button,
+.eval-page.agentloop-task-detail-page .view-tabs > button,
+.eval-page.agentloop-task-detail-page .tabs .tab {
+  position: static;
+  z-index: auto;
+  min-width: 64px;
+  height: var(--kj-control-height);
+  margin: 0;
+  padding: 0 var(--kj-space-16);
+  border: 1px solid var(--kj-color-border-strong);
+  border-radius: var(--kj-radius-none);
+  background: var(--kj-color-surface);
+  color: var(--kj-color-text-secondary);
+  font-size: var(--kj-font-size-body);
+  font-weight: var(--kj-font-weight-regular);
+  line-height: var(--kj-line-height-body);
+  white-space: nowrap;
+  box-shadow: none;
+}
+
+/* 1px 边框首尾相接：相邻项用 -1px 叠压，只出现一条线 */
+.eval-page.metric-detail-page .tabs .tab + .tab,
+.eval-page.agentloop-task-detail-page .tabs .tab + .tab,
+.eval-page.trace-source-detail-page .view-tabs > button + button,
+.eval-page.agentloop-task-detail-page .view-tabs > button + button,
+.eval-page.agentloop-task-detail-page .tabs .tab + .tab {
+  margin-left: -1px;
+}
+
+.eval-page.metric-detail-page .tabs .tab:hover,
+.eval-page.agentloop-task-detail-page .tabs .tab:hover,
+.eval-page.trace-source-detail-page .view-tabs > button:hover,
+.eval-page.agentloop-task-detail-page .view-tabs > button:hover,
+.eval-page.agentloop-task-detail-page .tabs .tab:hover {
+  color: var(--kj-color-brand);
+  background: var(--kj-color-surface);
+}
+
+/* 选中态：品牌色文字 + 品牌色边框；层级抬高 1px，避免相邻边框压住自己 */
+.eval-page.metric-detail-page .tabs .tab.active,
+.eval-page.agentloop-task-detail-page .tabs .tab.active,
+.eval-page.trace-source-detail-page .view-tabs > button.active,
+.eval-page.agentloop-task-detail-page .view-tabs > button.active,
+.eval-page.agentloop-task-detail-page .tabs .tab.active {
+  z-index: 1;
+  border-color: var(--kj-color-brand);
+  background: var(--kj-color-surface);
+  color: var(--kj-color-brand);
+  font-weight: var(--kj-font-weight-medium);
+}
+
+/* =============================================================================
+   8. Tag 与状态（常规列表页 §8；A1-C27/A1-C28；G10-A 按推荐项执行）
+      Tag：高 22px、左右 8px、圆角 0、12/18/400；普通态 neutral/neutral-bg。
+      状态：几何并入 Tag 合同，颜色保留语义色（状态语义不得被 neutral 覆盖）。
+   ============================================================================= */
+.eval-page.dataset-detail-page .table .tag,
+.eval-page.agentloop-task-detail-page .table .tag,
+.eval-page.metric-detail-page .table .tag,
+.eval-page.agentloop-task-detail-page .table .tag,
+.eval-page.metric-detail-page .table .status,
+.eval-page.agentloop-task-detail-page .table .status {
+  height: var(--kj-tag-height);
+  margin: 0;
+  padding: 0 var(--kj-space-8);
+  border: 0;
+  border-radius: var(--kj-radius-none);
+  font-size: var(--kj-font-size-body);
+  font-weight: var(--kj-font-weight-regular);
+  line-height: var(--kj-line-height-body);
+  white-space: nowrap;
+}
+
+.eval-page.metric-detail-page .table .tag,
+.eval-page.agentloop-task-detail-page .table .tag {
+  background: var(--kj-color-neutral-bg);
+  color: var(--kj-color-neutral);
+}
+
+.eval-page.metric-detail-page .table .status.success,
+.eval-page.agentloop-task-detail-page .table .status.success {
+  background: var(--kj-color-success-bg);
+  color: var(--kj-color-success);
+}
+
+.eval-page.metric-detail-page .table .status.warn,
+.eval-page.agentloop-task-detail-page .table .status.warn {
+  background: var(--kj-color-warning-bg);
+  color: var(--kj-color-warning);
+}
+
+.eval-page.metric-detail-page .table .status.info,
+.eval-page.agentloop-task-detail-page .table .status.info {
+  background: var(--kj-color-info-bg);
+  color: var(--kj-color-info);
+}
+
+.eval-page.metric-detail-page .table .status.fail,
+.eval-page.agentloop-task-detail-page .table .status.fail {
+  background: var(--kj-color-danger-bg);
+  color: var(--kj-color-danger);
+}
+
+.eval-page.metric-detail-page .table .status.neutral,
+.eval-page.agentloop-task-detail-page .table .status.neutral {
+  background: var(--kj-color-neutral-bg);
+  color: var(--kj-color-neutral);
+}
+
+/* =============================================================================
+   9. 页头·页面级操作按钮组（仅报告详情页有：下载报告 / 返回评测报告）
+      独立详情页 §4 第 64 行：页面级操作 32px，按按钮组件合同执行，最多一个主按钮；
+      按钮与表单控件 §1（5–18）：高 --kj-button-height、横向内边距 16、圆角 0、
+      组内间距 8、所有状态无投影无位移；主按钮品牌底白字、次按钮白底 Strong Border
+      + 次要文字、Hover 品牌边框与品牌文字。
+      G2-A（Lead 2026-11-02 裁决）：本页无 h1 标题行，补标题行须改 scripts/core/ui.js
+      （铁律 6 禁改），故「与标题同行」登记待整改 D1；本轮只收敛按钮自身视觉。
+      键盘焦点口径（Lead 指定，依据知识库实现 index.scss 1452-1456）：
+      :focus-visible + 品牌边框 + outline 2px focus-halo + outline-offset -1px。
+      （注：dataset / metric 两页已验收且未加此焦点声明；本批不改动那两页的实测值，
+        焦点口径的跨页统一列入交付说明，不在本轮扩散。）
+   ============================================================================= */
+/* 面包屑行承载页面级操作时，行高会被 32px 按钮撑到 32px；改为顶端对齐，
+   让面包屑文字仍落在「页面顶边 + 24px 墨迹线」上（§4 第 60 行 / pagePaddingTopNote）。 */
+.eval-page.report-detail-page .page-breadcrumb.has-actions,
+.eval-page.agentloop-task-detail-page .page-breadcrumb.has-actions {
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--kj-space-16);
+}
+
+.eval-page.report-detail-page .breadcrumb-actions,
+.eval-page.agentloop-task-detail-page .breadcrumb-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: var(--kj-button-group-gap);
+  margin-left: auto;
+}
+
+.eval-page.report-detail-page .btn,
+.eval-page.agentloop-task-detail-page .btn,
+.eval-page.trace-source-detail-page .btn,
+.eval-page.agentloop-task-detail-page .btn,
+.eval-page.agentloop-task-detail-page .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--kj-button-height);
+  padding: 0 var(--kj-button-padding-inline);
+  border: 1px solid var(--kj-color-border-strong);
+  border-radius: var(--kj-radius-none);
+  background: var(--kj-color-surface);
+  box-shadow: var(--kj-shadow-none);
+  color: var(--kj-color-text-secondary);
+  font-size: var(--kj-font-size-body);
+  font-weight: var(--kj-font-weight-regular);
+  line-height: var(--kj-line-height-body);
+  text-decoration: none;
+  transform: none;
+  white-space: nowrap;
+}
+
+.eval-page.report-detail-page .btn:hover,
+.eval-page.agentloop-task-detail-page .btn:hover,
+.eval-page.trace-source-detail-page .btn:hover,
+.eval-page.agentloop-task-detail-page .btn:hover,
+.eval-page.agentloop-task-detail-page .btn:hover {
+  border-color: var(--kj-color-brand);
+  background: var(--kj-color-surface);
+  color: var(--kj-color-brand);
+  box-shadow: var(--kj-shadow-none);
+  transform: none;
+}
+
+.eval-page.report-detail-page .btn:active,
+.eval-page.agentloop-task-detail-page .btn:active,
+.eval-page.trace-source-detail-page .btn:active,
+.eval-page.agentloop-task-detail-page .btn:active,
+.eval-page.agentloop-task-detail-page .btn:active {
+  box-shadow: var(--kj-shadow-none);
+  transform: none;
+}
+
+.eval-page.report-detail-page .btn:focus-visible,
+.eval-page.agentloop-task-detail-page .btn:focus-visible,
+.eval-page.trace-source-detail-page .btn:focus-visible,
+.eval-page.agentloop-task-detail-page .btn:focus-visible,
+.eval-page.agentloop-task-detail-page .btn:focus-visible {
+  border-color: var(--kj-color-brand);
+  outline: 2px solid var(--kj-color-focus-halo);
+  outline-offset: -1px;
+  box-shadow: var(--kj-shadow-none);
+}
+
+.eval-page.report-detail-page .btn.primary,
+.eval-page.agentloop-task-detail-page .btn.primary,
+.eval-page.trace-source-detail-page .btn.primary,
+.eval-page.agentloop-task-detail-page .btn.primary,
+.eval-page.agentloop-task-detail-page .btn.primary {
+  border-color: var(--kj-color-brand);
+  background: var(--kj-color-brand);
+  color: var(--kj-color-surface);
+  box-shadow: var(--kj-shadow-none);
+}
+
+.eval-page.report-detail-page .btn.primary:hover,
+.eval-page.agentloop-task-detail-page .btn.primary:hover,
+.eval-page.trace-source-detail-page .btn.primary:hover,
+.eval-page.agentloop-task-detail-page .btn.primary:hover,
+.eval-page.agentloop-task-detail-page .btn.primary:hover {
+  border-color: var(--kj-color-brand-hover);
+  background: var(--kj-color-brand-hover);
+  color: var(--kj-color-surface);
+}
+
+.eval-page.report-detail-page .btn.primary:focus-visible,
+.eval-page.agentloop-task-detail-page .btn.primary:focus-visible,
+.eval-page.trace-source-detail-page .btn.primary:focus-visible,
+.eval-page.agentloop-task-detail-page .btn.primary:focus-visible,
+.eval-page.agentloop-task-detail-page .btn.primary:focus-visible {
+  border-color: var(--kj-color-brand);
+  outline: 2px solid var(--kj-color-focus-halo);
+  outline-offset: -1px;
+}
+
+/* =============================================================================
+   10. 分区头（四页通用：报告页 3 个 + 数据集「数据预览」+ 指标 2 个 + Trace 2 个）
+      独立详情页 §5 第 69 行；contracts sectionContract 82-95：
+      品牌竖条 2px × 12px + 文字 12px / 600 / 18px / text-primary + 间距 8px；
+      分区头到内容 16px；分区头不做装饰横线（§5 第 73 行「分区不加卡片边框/底色」）。
+      原型 styles.css 的 .section-head 为 14px/600、3px 左边框 + 9px 左内距、
+      gap 12px、下边距 14px → 在本层全部收敛。
+      L-B20（2026-11-03）：分区头节点由 ui.js 停止删除 + 三个模块补出（见 scripts 侧注释）。
+   ============================================================================= */
+.eval-page.dataset-detail-page .section-head,
+.eval-page.agentloop-task-detail-page .section-head,
+.eval-page.metric-detail-page .section-head,
+.eval-page.agentloop-task-detail-page .section-head,
+.eval-page.report-detail-page .section-head,
+.eval-page.agentloop-task-detail-page .section-head,
+.eval-page.trace-source-detail-page .section-head,
+.eval-page.agentloop-task-detail-page .section-head,
+.eval-page.agentloop-task-detail-page .section-head {
+  /* 原型 styles.css:702 给容器设 #344054（非 Token）。可见文字在 span 里已正确，
+     但容器色会被直接文本节点继承，这里显式收敛到 text-primary。 */
+  color: var(--kj-color-text-primary);
+  display: flex;
+  align-items: center;
+  gap: var(--kj-space-8);
+  min-height: var(--kj-line-height-body);
+  margin: 0 0 var(--kj-space-16);
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.eval-page.dataset-detail-page .section-head > span:first-child,
+.eval-page.agentloop-task-detail-page .section-head > span:first-child,
+.eval-page.metric-detail-page .section-head > span:first-child,
+.eval-page.agentloop-task-detail-page .section-head > span:first-child,
+.eval-page.report-detail-page .section-head > span:first-child,
+.eval-page.agentloop-task-detail-page .section-head > span:first-child,
+.eval-page.trace-source-detail-page .section-head > span:first-child,
+.eval-page.agentloop-task-detail-page .section-head > span:first-child,
+.eval-page.agentloop-task-detail-page .section-head > span:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--kj-space-8);
+  min-height: var(--kj-line-height-body);
+  padding: 0;
+  border: 0;
+  color: var(--kj-color-text-primary);
+  font-size: var(--kj-font-size-body);
+  font-weight: var(--kj-font-weight-semibold);
+  line-height: var(--kj-line-height-body);
+}
+
+.eval-page.dataset-detail-page .section-head > span:first-child::before,
+.eval-page.agentloop-task-detail-page .section-head > span:first-child::before,
+.eval-page.metric-detail-page .section-head > span:first-child::before,
+.eval-page.agentloop-task-detail-page .section-head > span:first-child::before,
+.eval-page.report-detail-page .section-head > span:first-child::before,
+.eval-page.agentloop-task-detail-page .section-head > span:first-child::before,
+.eval-page.trace-source-detail-page .section-head > span:first-child::before,
+.eval-page.agentloop-task-detail-page .section-head > span:first-child::before,
+.eval-page.agentloop-task-detail-page .section-head > span:first-child::before {
+  display: block;
+  flex: 0 0 2px;
+  width: 2px;
+  height: 12px;
+  background: var(--kj-color-brand);
+  content: "";
+}
+
+/* =============================================================================
+   10.1 MANUAL_ZONE 继承值还原（报告页「评测得分」分区）
+        G1-A（Lead 裁决）：环形得分与指标进度条属《独立详情页》§93 的业务可视化，
+        本轮保留原样、不做 token 化。但 §0 把页面根 font-size / line-height 收敛为
+        12px / 18px 后，图表内部原本依赖 body「14px/1.5」unitless 行高的元素会被
+        间接改变（例如 13px 条形值的行高由 19.5px 变成 18px）。为满足「MANUAL_ZONE
+        保留原样」，在此分区内把继承值显式还原为原来的 14px / 1.5（unitless），
+        分区内显式声明字号（12px / 32px / 14px）的元素不受影响。
+   ============================================================================= */
+.eval-page.report-detail-page .report-score-overview,
+.eval-page.agentloop-task-detail-page .report-score-overview {
+  font-size: var(--kj-font-size-title); /* 还原原继承值 14px */
+  line-height: 1.5; /* 还原 body 的 unitless 1.5，使 13px 条形值仍为 19.5px */
+}
+
+/* L-B22（2026-11-03 用户反馈「评测得分区域怎么没有线框，不觉得很突兀吗」）：
+   给「评测得分」的内容区加面板外框。
+   ⚠ 规范归属冲突（如实登记）：
+     · 独立详情页.md:73「分区不加卡片边框、不加底色、不加投影；需要视觉分组时只用分区间距，不用容器。」
+     · 独立详情页.md:93「分区内的图表、甘特、关系图等业务可视化不设统一容器样式，只占分区内容位。」
+   本轮按用户明确要求执行，参数取规范已登记的面板值：监控概览.md:139
+   「面板外框、白底、直角、无投影」；边框色取 --kj-color-border，内边距取 24（--kj-space-24）。
+   该容器与上述两条详情页条款冲突，需人工裁决是否回填标准。 */
+.eval-page.report-detail-page .report-score-layout,
+.eval-page.agentloop-task-detail-page .report-score-layout {
+  padding: var(--kj-space-24);
+  border: 1px solid var(--kj-color-border);
+  border-radius: var(--kj-radius-none);
+  background: var(--kj-color-surface);
+  box-shadow: none;
+}
+
+/* =============================================================================
+   11. 报告详情页·数据表补充（评分明细表 / 文字链接 / 行 Hover）
+      独立详情页 §7 第 88 行；表格与固定操作列 §2 第 53–54 行（行 Hover Soft Background）。
+      评分理由是长文本列：不换行需配合省略 + Tooltip（D2 未授权），本轮保留换行，
+      避免信息不可达（与 Lead 对 G6 的裁决同一口径）。
+   ============================================================================= */
+.eval-page.report-detail-page .table,
+.eval-page.agentloop-task-detail-page .table,
+.eval-page.trace-source-detail-page .table,
+.eval-page.agentloop-task-detail-page .table,
+.eval-page.agentloop-task-detail-page .table {
+  font-size: var(--kj-font-size-body);
+  line-height: var(--kj-line-height-body);
+}
+
+.eval-page.report-detail-page .report-metrics-table,
+.eval-page.agentloop-task-detail-page .report-metrics-table {
+  width: 100%;
+  border: 0;
+  table-layout: fixed;
+}
+
+.eval-page.report-detail-page .report-metrics-table td,
+.eval-page.agentloop-task-detail-page .report-metrics-table td {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+/* L-B06 + L-B27：行 Hover 只给「数据表」，名值表不做 Hover。
+   依据（如实登记规范覆盖面）：
+     · 表格与固定操作列.md:54「行 Hover 使用 Soft Background，不缩放、不加投影」
+     · contracts/detail-page.json:121 rowHover = table row and rail row highlight together on backgroundSoft
+       这两条的上下文都是「数据表 + 固定操作轨道」的列表场景。
+     · 独立详情页.md:89「分区内的名值表」整段**未定义 Hover**（原文 0 次出现 hover）。
+   实测问题（2026-11-04 用户反馈）：名值表的标签列 th 本身就要求 `--kj-color-bg-soft` 底
+   （独立详情页.md:89），再叠一层整行 bg-soft → th 与 td 同色，标签列与值列的区分消失，
+   视觉上就是「一整块灰」。名值表是只读键值对、没有行操作也没有行跳转，Hover 无交互意义。
+   → 名值表（.metric-basic-info-table / .report-basic-table）不加 Hover；
+     数据表（dataset 预览表 / trace 记录表 / report 评分明细）保留 bg-soft Hover。 */
+.eval-page.report-detail-page .table:not(.report-basic-table) tbody tr:hover > th,
+.eval-page.agentloop-task-detail-page .table:not(.report-basic-table) tbody tr:hover > th,
+.eval-page.report-detail-page .table:not(.report-basic-table) tbody tr:hover > td,
+.eval-page.agentloop-task-detail-page .table:not(.report-basic-table) tbody tr:hover > td,
+.eval-page.trace-source-detail-page .table tbody tr:hover > th,
+.eval-page.agentloop-task-detail-page .table tbody tr:hover > th,
+.eval-page.agentloop-task-detail-page .table:not(.task-basic-info-table) tbody tr:hover > th,
+.eval-page.trace-source-detail-page .table tbody tr:hover > td,
+.eval-page.agentloop-task-detail-page .table tbody tr:hover > td,
+.eval-page.agentloop-task-detail-page .table:not(.task-basic-info-table) tbody tr:hover > td,
+.eval-page.dataset-detail-page .table tbody tr:hover > th,
+.eval-page.agentloop-task-detail-page .table tbody tr:hover > th,
+.eval-page.dataset-detail-page .table tbody tr:hover > td,
+.eval-page.agentloop-task-detail-page .table tbody tr:hover > td {
+  background: var(--kj-color-bg-soft) !important;
+  /* 原型 reports.css 在 Hover 时把 border-top-color 改成 #eaecf0，与本层线色不一致；
+     Hover 状态也必须是同一个 --kj-color-border（表格与固定操作列 §2 第 54 行）。 */
+  border-top-color: var(--kj-color-border);
+  border-bottom-color: var(--kj-color-border);
+}
+
+/* -----------------------------------------------------------------------------
+   L-B30 名值表的 Hover 必须完全静止（2026-11-04 用户两次指出同一问题）
+   依据（如实登记规范覆盖面）：
+     · 独立详情页.md:89「分区内的名值表」整段 **未定义 Hover**（原文 0 次出现 hover）；
+     · 表格与固定操作列.md:54 的 rowHover 与 contracts/detail-page.json:121 的 rowHover
+       上下文均为「数据表 + 固定操作轨道」的列表场景，不含名值表；
+     · 参考实现 独立详情页参考实现.html:142-158 的 .kv-table 无任何 :hover 规则，
+       而同文件 .data-table:232 明确写了 `tr.is-hover td { background: bg-soft }`。
+   名值表是只读键值对，无行操作、无行跳转，Hover 无交互意义；且 th 本身即 bg-soft，
+   Hover 一旦染到 td 就会让标签列与值列同色，视觉上「整块灰」。
+   ⚠ 必须同时锁 background 与 border-color —— 原型 styles.css:6385
+     `.eval-page .table tbody tr:hover td { background:inherit; border-color:inherit; }`
+     会把 td 边框色继承成 tr 的深色文字色，在 border-collapse: collapse 下
+     与相邻浅灰线合并 → 该行出现深灰「黑线」。
+   三张名值表：metric / report / task。值列静止底色各自由原型决定，Hover 必须回到同一值：
+     metric & report td = transparent；task td = --kj-color-surface（styles.css:6819 固定 #fff）。
+   ----------------------------------------------------------------------------- */
+.eval-page.metric-detail-page .metric-basic-info-table tbody tr:hover > th,
+.eval-page.agentloop-task-detail-page .metric-basic-info-table tbody tr:hover > th,
+.eval-page.report-detail-page .report-basic-table tbody tr:hover > th,
+.eval-page.agentloop-task-detail-page .report-basic-table tbody tr:hover > th,
+.eval-page.agentloop-task-detail-page .task-basic-info-table tbody tr:hover > th {
+  background: var(--kj-color-bg-soft) !important;
+  border-color: var(--kj-color-border) !important;
+}
+
+.eval-page.metric-detail-page .metric-basic-info-table tbody tr:hover > td,
+.eval-page.agentloop-task-detail-page .metric-basic-info-table tbody tr:hover > td,
+.eval-page.report-detail-page .report-basic-table tbody tr:hover > td,
+.eval-page.agentloop-task-detail-page .report-basic-table tbody tr:hover > td,
+.eval-page.agentloop-task-detail-page .task-basic-info-table tbody tr:hover > td {
+  border-color: var(--kj-color-border) !important;
+}
+
+.eval-page.metric-detail-page .metric-basic-info-table tbody tr:hover > td,
+.eval-page.agentloop-task-detail-page .metric-basic-info-table tbody tr:hover > td,
+.eval-page.report-detail-page .report-basic-table tbody tr:hover > td,
+.eval-page.agentloop-task-detail-page .report-basic-table tbody tr:hover > td {
+  background: transparent !important;
+}
+
+.eval-page.agentloop-task-detail-page .task-basic-info-table tbody tr:hover > td {
+  background: var(--kj-color-surface) !important;
+}
+
+/* 表内文字操作（报告页「查看样本」）：品牌色、无下划线、12/18，Hover 用品牌 Hover。 */
+.eval-page.report-detail-page .table .link,
+.eval-page.agentloop-task-detail-page .table .link,
+.eval-page.trace-source-detail-page .table .link,
+.eval-page.agentloop-task-detail-page .table .link,
+.eval-page.agentloop-task-detail-page .table .link {
+  display: inline-block;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--kj-radius-none);
+  background: transparent;
+  color: var(--kj-color-brand);
+  font-size: var(--kj-font-size-body);
+  font-weight: var(--kj-font-weight-regular);
+  line-height: var(--kj-line-height-body);
+  text-decoration: none;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.eval-page.report-detail-page .table .link:hover,
+.eval-page.agentloop-task-detail-page .table .link:hover,
+.eval-page.trace-source-detail-page .table .link:hover,
+.eval-page.agentloop-task-detail-page .table .link:hover,
+.eval-page.agentloop-task-detail-page .table .link:hover {
+  color: var(--kj-color-brand-hover);
+  text-decoration: none;
+}
+
+.eval-page.report-detail-page .table .link:focus-visible,
+.eval-page.agentloop-task-detail-page .table .link:focus-visible,
+.eval-page.trace-source-detail-page .table .link:focus-visible,
+.eval-page.agentloop-task-detail-page .table .link:focus-visible,
+.eval-page.agentloop-task-detail-page .table .link:focus-visible,
+.eval-page.report-detail-page .page-breadcrumb .breadcrumb-link:focus-visible,
+.eval-page.agentloop-task-detail-page .page-breadcrumb .breadcrumb-link:focus-visible,
+.eval-page.trace-source-detail-page .page-breadcrumb .breadcrumb-link:focus-visible,
+.eval-page.agentloop-task-detail-page .page-breadcrumb .breadcrumb-link:focus-visible,
+.eval-page.agentloop-task-detail-page .page-breadcrumb .breadcrumb-link:focus-visible {
+  color: var(--kj-color-brand);
+  outline: 2px solid var(--kj-color-focus-halo);
+  outline-offset: -1px;
+}
+
+/* =============================================================================
+   12. 报告详情页·基本信息名值表
+      独立详情页 §7 第 89 行；contracts nameValueTableContract 123-133：
+      外框 1px（由 .table-scroll 唯一提供，见 §4）、行高 44、行分隔线 border、
+      单元格左右 16；标签列 th：bg-soft、12/400/text-primary、右对齐；
+      值列 td：12/400/text-primary、等宽字体、overflow-wrap:anywhere；
+      table-layout:fixed，两列变体 15% / 35%（本表 4 列 = 两对 → 15/35/15/35）。
+      原 colgroup 内联 width:110px 会压过样式表，且 reports.css 另有 10px 14px 内边距，
+      这里用 !important 覆盖内联 col 宽度（唯一 2 条声明 / 4 个选择器，无其他实现路径）。
+      G3-A（Lead 裁决）：「任务描述」行为 td[colspan=3]（reports.js 113），
+      CSS 不能拆格 → 该行只保证横线连续与配色一致，其余行按 15/35 执行；登记 D4。
+   ============================================================================= */
+.eval-page.report-detail-page .report-basic-table,
+.eval-page.agentloop-task-detail-page .report-basic-table {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  table-layout: fixed;
+}
+
+.eval-page.report-detail-page .report-basic-table col:nth-child(1),
+.eval-page.agentloop-task-detail-page .report-basic-table col:nth-child(1),
+.eval-page.report-detail-page .report-basic-table col:nth-child(3),
+.eval-page.agentloop-task-detail-page .report-basic-table col:nth-child(3) {
+  width: 15% !important;
+}
+
+.eval-page.report-detail-page .report-basic-table col:nth-child(2),
+.eval-page.agentloop-task-detail-page .report-basic-table col:nth-child(2),
+.eval-page.report-detail-page .report-basic-table col:nth-child(4),
+.eval-page.agentloop-task-detail-page .report-basic-table col:nth-child(4) {
+  width: 35% !important;
+}
+
+.eval-page.report-detail-page .report-basic-table th,
+.eval-page.agentloop-task-detail-page .report-basic-table th {
+  text-align: right;
+  font-weight: var(--kj-font-weight-regular);
+}
+
+.eval-page.report-detail-page .report-basic-table td,
+.eval-page.agentloop-task-detail-page .report-basic-table td {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+/* =============================================================================
+   13. Trace 来源详情页·基础信息字段栅格
+      独立详情页 §6 第 77–84 行；contracts fieldGridContract 96-110：
+      3 列等宽（字段特别多可 4 列，同页不混用）；列间距为 8 的倍数且横向均分
+      （参考实现 48px）；行距 16、行高 20；标签与值同色 text-primary、12px/400；
+      标签自带全角冒号、冒号后与值间距 0；长描述独占整行且值可换行；栅格无左右内缩。
+      G9-A（Lead 裁决）：取 3 列 —— 与已验收 #dataset-detail 同口径；14 个字段
+      （12 常规 + 2 独占行）在 3 列下正好 4 行。4 列时值区仅约 178px，长值更易截断，
+      而统一 Tooltip 尚未落地（D2），截断后信息不可达，故否决。
+      现状（styles.css 5429–5433 / 6177–6179）：2 列、col-gap 72、row-gap 0、
+      单元格 min-height 42 + gap 14、标签 13px 浅色 flex-basis 92px、值 13px/500 深色、
+      无冒号、容器 max-width 1120。
+   ============================================================================= */
+.eval-page.trace-source-detail-page .trace-source-info-grid,
+.eval-page.agentloop-task-detail-page .trace-source-info-grid,
+.eval-page.agentloop-task-detail-page .trace-source-info-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: 48px; /* 8 的倍数；参考实现实测 48px */
+  row-gap: var(--kj-space-16);
+  max-width: none;
+  padding: 0;
+}
+
+.eval-page.trace-source-detail-page .trace-source-info-grid > div,
+.eval-page.agentloop-task-detail-page .trace-source-info-grid > div,
+.eval-page.agentloop-task-detail-page .trace-source-info-grid > div {
+  display: flex;
+  align-items: baseline;
+  gap: 0; /* 冒号后与值之间不加间距 */
+  min-width: 0;
+  min-height: 20px;
+  color: var(--kj-color-text-primary);
+  font-size: var(--kj-font-size-body);
+  font-weight: var(--kj-font-weight-regular);
+  line-height: var(--kj-line-height-title); /* 字段行高 20px */
+}
+
+.eval-page.trace-source-detail-page .trace-source-info-grid > div > span,
+.eval-page.agentloop-task-detail-page .trace-source-info-grid > div > span,
+.eval-page.agentloop-task-detail-page .trace-source-info-grid > div > span {
+  flex: 0 0 auto; /* 标签宽度自适应（G4-A 已确认口径） */
+  color: var(--kj-color-text-primary);
+  font-size: var(--kj-font-size-body);
+  font-weight: var(--kj-font-weight-regular);
+  line-height: inherit;
+  white-space: nowrap;
+}
+
+.eval-page.trace-source-detail-page .trace-source-info-grid > div > span::after,
+.eval-page.agentloop-task-detail-page .trace-source-info-grid > div > span::after,
+.eval-page.agentloop-task-detail-page .trace-source-info-grid > div > span::after {
+  content: "：";
+}
+
+.eval-page.trace-source-detail-page .trace-source-info-grid > div > b,
+.eval-page.agentloop-task-detail-page .trace-source-info-grid > div > b,
+.eval-page.agentloop-task-detail-page .trace-source-info-grid > div > b {
+  min-width: 0;
+  color: var(--kj-color-text-primary);
+  font-size: var(--kj-font-size-body);
+  font-weight: var(--kj-font-weight-regular);
+  line-height: inherit;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.eval-page.trace-source-detail-page .trace-source-info-grid > .dataset-info-wide,
+.eval-page.agentloop-task-detail-page .trace-source-info-grid > .dataset-info-wide,
+.eval-page.agentloop-task-detail-page .trace-source-info-grid > .dataset-info-wide {
+  grid-column: 1 / -1;
+}
+
+.eval-page.trace-source-detail-page .trace-source-info-grid > .dataset-info-wide > b,
+.eval-page.agentloop-task-detail-page .trace-source-info-grid > .dataset-info-wide > b,
+.eval-page.agentloop-task-detail-page .trace-source-info-grid > .dataset-info-wide > b {
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+  white-space: normal;
+}
+
+/* =============================================================================
+   15. Tag 与状态（两页；含 Trace 基础信息栅格内的状态标签）
+      常规列表页 §8 第 184–197 行；A1-C28（破坏性文字用品牌色，与本页无冲突）。
+      Tag/状态：高 22px、左右内边距 8px、圆角 0、12/18/400、无边框；
+      颜色保留语义（success / warning / info / danger / neutral），取值走 A2 令牌。
+      现状：表格内 22px / 0 7px / 圆角 2px / 带 1px 边框 / 非 token 色；
+      基础信息栅格内 20px / 0 5px / 圆角 1px。
+   ============================================================================= */
+.eval-page.report-detail-page .tag,
+.eval-page.agentloop-task-detail-page .tag,
+.eval-page.report-detail-page .status,
+.eval-page.agentloop-task-detail-page .status,
+.eval-page.trace-source-detail-page .tag,
+.eval-page.agentloop-task-detail-page .tag,
+.eval-page.agentloop-task-detail-page .tag,
+.eval-page.trace-source-detail-page .status,
+.eval-page.agentloop-task-detail-page .status,
+.eval-page.agentloop-task-detail-page .status {
+  height: var(--kj-tag-height);
+  margin: 0;
+  padding: 0 var(--kj-space-8);
+  border: 0;
+  border-radius: var(--kj-radius-none);
+  font-size: var(--kj-font-size-body);
+  font-weight: var(--kj-font-weight-regular);
+  line-height: var(--kj-line-height-body);
+  white-space: nowrap;
+}
+
+.eval-page.report-detail-page .tag,
+.eval-page.agentloop-task-detail-page .tag,
+.eval-page.trace-source-detail-page .tag,
+.eval-page.agentloop-task-detail-page .tag,
+.eval-page.agentloop-task-detail-page .tag {
+  background: var(--kj-color-neutral-bg);
+  color: var(--kj-color-neutral);
+}
+
+.eval-page.report-detail-page .status.success,
+.eval-page.agentloop-task-detail-page .status.success,
+.eval-page.trace-source-detail-page .status.success,
+.eval-page.agentloop-task-detail-page .status.success,
+.eval-page.agentloop-task-detail-page .status.success {
+  background: var(--kj-color-success-bg);
+  color: var(--kj-color-success);
+}
+
+.eval-page.report-detail-page .status.warn,
+.eval-page.agentloop-task-detail-page .status.warn,
+.eval-page.trace-source-detail-page .status.warn,
+.eval-page.agentloop-task-detail-page .status.warn,
+.eval-page.agentloop-task-detail-page .status.warn {
+  background: var(--kj-color-warning-bg);
+  color: var(--kj-color-warning);
+}
+
+.eval-page.report-detail-page .status.info,
+.eval-page.agentloop-task-detail-page .status.info,
+.eval-page.trace-source-detail-page .status.info,
+.eval-page.agentloop-task-detail-page .status.info,
+.eval-page.agentloop-task-detail-page .status.info {
+  background: var(--kj-color-info-bg);
+  color: var(--kj-color-info);
+}
+
+.eval-page.report-detail-page .status.fail,
+.eval-page.agentloop-task-detail-page .status.fail,
+.eval-page.trace-source-detail-page .status.fail,
+.eval-page.agentloop-task-detail-page .status.fail,
+.eval-page.agentloop-task-detail-page .status.fail {
+  background: var(--kj-color-danger-bg);
+  color: var(--kj-color-danger);
+}
+
+.eval-page.report-detail-page .status.neutral,
+.eval-page.agentloop-task-detail-page .status.neutral,
+.eval-page.trace-source-detail-page .status.neutral,
+.eval-page.agentloop-task-detail-page .status.neutral,
+.eval-page.agentloop-task-detail-page .status.neutral {
+  background: var(--kj-color-neutral-bg);
+  color: var(--kj-color-neutral);
+}
+
+/* =============================================================================
+   16. 直达兜底状态（两页 URL 直达为空时的 .empty-state）
+      G10-A（Lead 裁决）：文案「报告不存在或已不可用」「未选择有效的 Trace。」
+      语义是「未选择 / 不可用」错误态，不是「查询结果为空」→ 空态图是给后者用的，
+      本轮**不补图、不改 DOM**，只按空状态 §3 收敛容器与文字：
+      容器无背景、无边框、无圆角、无投影；文字 12/18/text-annotation。
+      现状（styles.css 6088）：38px 18px 内边距、1px dashed rgb(213,223,239)、
+      浅底 rgb(251,252,255)、14px 文字；报告页的 b 为 14px/700、按钮 6px 圆角。
+   ============================================================================= */
+.eval-page.report-detail-page .empty-state,
+.eval-page.agentloop-task-detail-page .empty-state,
+.eval-page.trace-source-detail-page .empty-state,
+.eval-page.agentloop-task-detail-page .empty-state,
+.eval-page.agentloop-task-detail-page .empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--kj-space-8);
+  padding: 0;
+  border: 0;
+  border-radius: var(--kj-radius-none);
+  background: transparent;
+  box-shadow: var(--kj-shadow-none);
+  color: var(--kj-color-text-annotation);
+  font-size: var(--kj-font-size-body);
+  font-weight: var(--kj-font-weight-regular);
+  line-height: var(--kj-line-height-body);
+  text-align: center;
+}
+
+.eval-page.report-detail-page .empty-state b,
+.eval-page.agentloop-task-detail-page .empty-state b,
+.eval-page.trace-source-detail-page .empty-state b,
+.eval-page.agentloop-task-detail-page .empty-state b,
+.eval-page.agentloop-task-detail-page .empty-state b {
+  display: block;
+  margin: 0;
+  color: var(--kj-color-text-annotation);
+  font-size: var(--kj-font-size-body);
+  font-weight: var(--kj-font-weight-regular);
+  line-height: var(--kj-line-height-body);
+}
+
+.eval-page.report-detail-page .empty-state .btn,
+.eval-page.agentloop-task-detail-page .empty-state .btn,
+.eval-page.trace-source-detail-page .empty-state .btn,
+.eval-page.agentloop-task-detail-page .empty-state .btn,
+.eval-page.agentloop-task-detail-page .empty-state .btn {
+  margin: 0;
+}
+
+/* =============================================================================
+   17. 报告详情页·分页补充状态（键盘焦点 / Disabled）
+      分页与列表浮层 §1（5–16）：页码、上一页/下一页 32×32、间距 8、
+      当前页品牌背景白字、Disabled 使用 Disabled Text 与 Soft Background。
+      原生 <select> 与字符箭头见待整改 D5（G5-A：与已验收 dataset 页同口径）。
+   ============================================================================= */
+.eval-page.dataset-detail-page .table-pagination .page-num:disabled,
+.eval-page.agentloop-task-detail-page .table-pagination .page-num:disabled,
+.eval-page.dataset-detail-page .table-pagination .page-arrow:disabled,
+.eval-page.agentloop-task-detail-page .table-pagination .page-arrow:disabled,
+.eval-page.metric-detail-page .table-pagination .page-num:disabled,
+.eval-page.agentloop-task-detail-page .table-pagination .page-num:disabled,
+.eval-page.metric-detail-page .table-pagination .page-arrow:disabled,
+.eval-page.agentloop-task-detail-page .table-pagination .page-arrow:disabled,
+.eval-page.report-detail-page .table-pagination .page-num:disabled,
+.eval-page.agentloop-task-detail-page .table-pagination .page-num:disabled,
+.eval-page.report-detail-page .table-pagination .page-arrow:disabled,
+.eval-page.agentloop-task-detail-page .table-pagination .page-arrow:disabled,
+.eval-page.trace-source-detail-page .table-pagination .page-num:disabled,
+.eval-page.agentloop-task-detail-page .table-pagination .page-num:disabled,
+.eval-page.trace-source-detail-page .table-pagination .page-arrow:disabled,
+.eval-page.agentloop-task-detail-page .table-pagination .page-arrow:disabled,
+.eval-page.agentloop-task-detail-page .table-pagination .page-num:disabled,
+.eval-page.agentloop-task-detail-page .table-pagination .page-arrow:disabled {
+  border-color: var(--kj-color-border);
+  background: var(--kj-color-bg-soft);
+  color: var(--kj-color-text-disabled);
+  cursor: not-allowed;
+}
+
+/* ④ 上一页/下一页图标：§1「使用完整 SVG 或项目图标组件，不使用字符箭头」。
+      图标由 scripts/shared/list-enhance.js 的 enhanceArrows() 注入（与列表页同一份实现），
+      尺寸/线宽与列表页逐项一致。 */
+.eval-page.dataset-detail-page .table-pagination .page-arrow svg,
+.eval-page.agentloop-task-detail-page .table-pagination .page-arrow svg,
+.eval-page.metric-detail-page .table-pagination .page-arrow svg,
+.eval-page.agentloop-task-detail-page .table-pagination .page-arrow svg,
+.eval-page.report-detail-page .table-pagination .page-arrow svg,
+.eval-page.agentloop-task-detail-page .table-pagination .page-arrow svg,
+.eval-page.trace-source-detail-page .table-pagination .page-arrow svg,
+.eval-page.agentloop-task-detail-page .table-pagination .page-arrow svg,
+.eval-page.agentloop-task-detail-page .table-pagination .page-arrow svg {
+  width: var(--kj-space-16);
+  height: var(--kj-space-16);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.eval-page.report-detail-page .table-pagination .page-num:focus-visible,
+.eval-page.agentloop-task-detail-page .table-pagination .page-num:focus-visible,
+.eval-page.report-detail-page .table-pagination .page-arrow:focus-visible,
+.eval-page.agentloop-task-detail-page .table-pagination .page-arrow:focus-visible {
+  border-color: var(--kj-color-brand);
+  color: var(--kj-color-brand);
+  outline: 2px solid var(--kj-color-focus-halo);
+  outline-offset: -1px;
+}
+
+/* 原型 styles.css 第 5753–5759 行对 `.eval-page select:focus` 写了
+   `border-color: #5b8ff9 !important; box-shadow: 0 0 0 3px rgba(91,143,249,.12) !important`。
+   该文件不在本轮授权范围，只能用同等优先级覆盖：键盘焦点统一为
+   品牌边框 + outline 2px focus-halo + offset -1px + 无投影（Lead 指定口径）。 */
+.eval-page.report-detail-page .table-pagination .page-size-select select:focus-visible,
+.eval-page.agentloop-task-detail-page .table-pagination .page-size-select select:focus-visible {
+  border-color: var(--kj-color-brand) !important;
+  outline: 2px solid var(--kj-color-focus-halo);
+  outline-offset: -1px;
+  box-shadow: var(--kj-shadow-none) !important;
+}
+
+
+/* =============================================================================
+   L-B07 详情页容器 padding-top 承担面包屑与页顶的间距
+   规范：独立详情页.md:60「页头内边距 21px 24px 0」、:62「面包屑整条外边距 0」。
+   原型 .main 统一 24px，故在此按页面作用域收敛为 21px，取代原来的 -3px 负外边距。
+   ============================================================================= */
+.main:has(> .eval-page.dataset-detail-page),
+.main:has(> .eval-page.metric-detail-page),
+.main:has(> .eval-page.report-detail-page),
+.main:has(> .eval-page.trace-source-detail-page) {
+  padding-top: 21px;
+}
+
+/* =============================================================================
+   L-B17 dataset 详情的「数据预览」分区是嵌套在「基本信息」分区内部的
+   （business DOM：section.dataset-detail-overview > section.dataset-preview-section），
+   不是平级分区，因此拿不到「平级分区 24px」那条规则。
+   这里按规范给内层分区补出与上方内容的分隔间距，视觉节奏与平级分区一致。
+   ============================================================================= */
+.eval-page.dataset-detail-page .eval-section .eval-section,
+.eval-page.agentloop-task-detail-page .eval-section .eval-section {
+  /* 内层分区与上方内容的间距。
+     注意：父级 .eval-section 自身已有 24px 内边距，这里只需补足到规范要求的
+     平级分区视觉间距 24px，故用 0 —— 由父级 padding 承担，避免叠加成 48px。 */
+  margin-top: 0;
+}
+
+/* 内层分区不再重复画自己的外框/分区头留白，避免出现「框中框」 */
+.eval-page.dataset-detail-page .eval-section .eval-section > .section-head:first-child,
+.eval-page.agentloop-task-detail-page .eval-section .eval-section > .section-head:first-child {
+  margin-top: 0;
+}
+
+/* =============================================================================
+   L-B14 详情页横向滚动条视觉
+   trace 详情 12 列表格内容宽 2154px > 容器 1206px，横向滚动不可避免（已登记 D6）。
+   但滚动条必须按平台口径：8px、无轨道、滑块取 --kj-color-scrollbar-thumb。
+   列表层的滚动条规则作用域限定在列表页，详情页不命中，故此处单独补。
+   ============================================================================= */
+.eval-page.trace-source-detail-page .table-scroll,
+.eval-page.agentloop-task-detail-page .table-scroll,
+.eval-page.agentloop-task-detail-page .table-scroll,
+.eval-page.report-detail-page .table-scroll,
+.eval-page.agentloop-task-detail-page .table-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--kj-color-scrollbar-thumb) transparent;
+}
+
+.eval-page.trace-source-detail-page .table-scroll::-webkit-scrollbar,
+.eval-page.agentloop-task-detail-page .table-scroll::-webkit-scrollbar,
+.eval-page.agentloop-task-detail-page .table-scroll::-webkit-scrollbar,
+.eval-page.report-detail-page .table-scroll::-webkit-scrollbar,
+.eval-page.agentloop-task-detail-page .table-scroll::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.eval-page.trace-source-detail-page .table-scroll::-webkit-scrollbar-track,
+.eval-page.agentloop-task-detail-page .table-scroll::-webkit-scrollbar-track,
+.eval-page.agentloop-task-detail-page .table-scroll::-webkit-scrollbar-track,
+.eval-page.report-detail-page .table-scroll::-webkit-scrollbar-track,
+.eval-page.agentloop-task-detail-page .table-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.eval-page.trace-source-detail-page .table-scroll::-webkit-scrollbar-thumb,
+.eval-page.agentloop-task-detail-page .table-scroll::-webkit-scrollbar-thumb,
+.eval-page.agentloop-task-detail-page .table-scroll::-webkit-scrollbar-thumb,
+.eval-page.report-detail-page .table-scroll::-webkit-scrollbar-thumb,
+.eval-page.agentloop-task-detail-page .table-scroll::-webkit-scrollbar-thumb {
+  border-radius: var(--kj-radius-none);
+  background: var(--kj-color-scrollbar-thumb);
+}
+
+/* =============================================================================
+   L-B24 任务详情·两张表收口（2026-11-03）
+   1) 运行记录的操作列残留旧 Sticky 方案投影：
+      实测 td.table-action-cell 带 rgba(16,24,40,0.28) -8px 0 12px -12px。
+      规范：A1-C25 第 282 行「旧 Sticky td/th 方案废止」；
+            表格与固定操作列.md §1「.actions-rail 与 .table-scroll 是兄弟节点，不进入横向滚动层」。
+      本页没有 actions-rail（用的是表内操作列），该投影既无依据也会在滚动时压在文字上 → 去掉。
+   2) 版本记录表 border-color 继承成了 text-primary：
+      实测 6 个单元格 border-bottom 宽度 0px 但颜色 rgba(39,48,75,.85)。
+      规范：独立详情页.md:88「行分隔线 --kj-color-border」→ 显式归位。
+   ============================================================================= */
+.eval-page.agentloop-task-detail-page .table td.table-action-cell {
+  box-shadow: none;
+}
+
+.eval-page.agentloop-task-detail-page .table tbody tr > th,
+.eval-page.agentloop-task-detail-page .table tbody tr > td {
+  border-color: var(--kj-color-border);
+}
+
+/* 3) 名值表首行 th 带 border-top 1px（原型旧值 #eaecf0），与外框上边框相邻叠加，
+      实测该处墨迹 4 设备像素（= 2 CSS px）。规范：A1-C29 第 3 条「任意两条相邻的
+      1px 水平线必须在同一位置合并为一条，不得相加为 2px；重叠位置由外层容器绘制」。
+      外框已由 .table-scroll 提供上边框 → 首行上边线归 0。 */
+.eval-page.agentloop-task-detail-page .table tbody tr:first-child > * {
+  border-top: 0;
+}
+
+/* L-B25 分段控件键盘焦点（2026-11-03）
+   规范：按钮与表单控件.md §2「Focus：品牌色边框 + Focus Halo」；
+        详情页其它控件同口径（本文件 §9/§10 已给 .btn / .link 同一套）。
+   实测原状态：Tab 到分段控件时只有浏览器默认 outline（1px rgb(0,95,204)、offset 0），
+   与本层其它控件不一致 → 补齐为品牌边框 + 2px focus-halo + offset -1px、无投影。 */
+.eval-page.metric-detail-page .tabs .tab:focus-visible,
+.eval-page.agentloop-task-detail-page .tabs .tab:focus-visible,
+.eval-page.trace-source-detail-page .view-tabs > button:focus-visible,
+.eval-page.agentloop-task-detail-page .view-tabs > button:focus-visible,
+.eval-page.agentloop-task-detail-page .tabs .tab:focus-visible {
+  border-color: var(--kj-color-brand);
+  outline: 2px solid var(--kj-color-focus-halo);
+  outline-offset: -1px;
+  box-shadow: none;
+}
+
+/* =============================================================================
+   L-B26 每页条数改为自定义触发器 + 菜单（2026-11-04）
+   规范：按钮与表单控件.md §2 第 47 行「禁止使用浏览器原生 <select> 弹层作为正式页面交付；
+        触发器、Chevron、菜单和选项必须使用同一套自定义实现」；
+        分页与列表浮层.md §2「触发器宽 96px、高 Control Height；边框 1px border-strong、
+        白底、文字 text-secondary、12px/18px、圆角 0、无投影」。
+   实现：触发器/菜单由 scripts/shared/list-enhance.js 的 enhanceSelect() 生成
+        （与常规列表页同一份实现，类名同为 page-size / page-size__trigger /
+         page-size__arrow / popover / popover__option）。此处只补本层样式，
+         数值逐项对齐 list-standard.css §16-17。
+   ============================================================================= */
+/* 外层 label（每页 … 条）：base styles.css:5093 写的是 gap 6px + margin-right 8px，
+   常规列表页已覆盖为 gap 8px + margin-right 0（list-standard.css 第 914 段），
+   本层此前漏覆盖 → 实测「条」到第一个箭头的间距为 16px（8 margin + 8 flex gap），
+   列表页为 8px，整组右移 8px，即用户看到的错位。此处按列表页同口径归位。 */
+.eval-page.dataset-detail-page .page-size-select,
+.eval-page.agentloop-task-detail-page .page-size-select,
+.eval-page.metric-detail-page .page-size-select,
+.eval-page.agentloop-task-detail-page .page-size-select,
+.eval-page.report-detail-page .page-size-select,
+.eval-page.agentloop-task-detail-page .page-size-select,
+.eval-page.trace-source-detail-page .page-size-select,
+.eval-page.agentloop-task-detail-page .page-size-select,
+.eval-page.agentloop-task-detail-page .page-size-select {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--kj-space-8);
+  margin-right: 0;
+  color: var(--kj-color-text-secondary);
+  font-size: var(--kj-font-size-body);
+  line-height: var(--kj-line-height-body);
+}
+
+.eval-page.dataset-detail-page .page-size,
+.eval-page.agentloop-task-detail-page .page-size,
+.eval-page.metric-detail-page .page-size,
+.eval-page.agentloop-task-detail-page .page-size,
+.eval-page.report-detail-page .page-size,
+.eval-page.agentloop-task-detail-page .page-size,
+.eval-page.trace-source-detail-page .page-size,
+.eval-page.agentloop-task-detail-page .page-size,
+.eval-page.agentloop-task-detail-page .page-size {
+  display: inline-flex;
+  align-items: center;
+}
+
+.eval-page.dataset-detail-page .page-size__trigger,
+.eval-page.agentloop-task-detail-page .page-size__trigger,
+.eval-page.metric-detail-page .page-size__trigger,
+.eval-page.agentloop-task-detail-page .page-size__trigger,
+.eval-page.report-detail-page .page-size__trigger,
+.eval-page.agentloop-task-detail-page .page-size__trigger,
+.eval-page.trace-source-detail-page .page-size__trigger,
+.eval-page.agentloop-task-detail-page .page-size__trigger,
+.eval-page.agentloop-task-detail-page .page-size__trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 96px;
+  height: var(--kj-control-height);
+  padding: 0 var(--kj-input-select-padding-inline);
+  border: 1px solid var(--kj-color-border-strong);
+  border-radius: var(--kj-radius-none);
+  background: var(--kj-color-surface);
+  color: var(--kj-color-text-secondary);
+  font-size: var(--kj-font-size-body);
+  font-weight: var(--kj-font-weight-regular);
+  line-height: var(--kj-line-height-body);
+  text-align: left;
+  outline: none;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.eval-page.dataset-detail-page .page-size__trigger:hover,
+.eval-page.agentloop-task-detail-page .page-size__trigger:hover,
+.eval-page.dataset-detail-page .page-size__trigger[aria-expanded="true"],
+.eval-page.agentloop-task-detail-page .page-size__trigger[aria-expanded="true"],
+.eval-page.metric-detail-page .page-size__trigger:hover,
+.eval-page.agentloop-task-detail-page .page-size__trigger:hover,
+.eval-page.metric-detail-page .page-size__trigger[aria-expanded="true"],
+.eval-page.agentloop-task-detail-page .page-size__trigger[aria-expanded="true"],
+.eval-page.report-detail-page .page-size__trigger:hover,
+.eval-page.agentloop-task-detail-page .page-size__trigger:hover,
+.eval-page.report-detail-page .page-size__trigger[aria-expanded="true"],
+.eval-page.agentloop-task-detail-page .page-size__trigger[aria-expanded="true"],
+.eval-page.trace-source-detail-page .page-size__trigger:hover,
+.eval-page.agentloop-task-detail-page .page-size__trigger:hover,
+.eval-page.trace-source-detail-page .page-size__trigger[aria-expanded="true"],
+.eval-page.agentloop-task-detail-page .page-size__trigger[aria-expanded="true"],
+.eval-page.agentloop-task-detail-page .page-size__trigger:hover,
+.eval-page.agentloop-task-detail-page .page-size__trigger[aria-expanded="true"] {
+  border-color: var(--kj-color-brand);
+  color: var(--kj-color-brand);
+}
+
+.eval-page.dataset-detail-page .page-size__trigger:focus-visible,
+.eval-page.agentloop-task-detail-page .page-size__trigger:focus-visible,
+.eval-page.metric-detail-page .page-size__trigger:focus-visible,
+.eval-page.agentloop-task-detail-page .page-size__trigger:focus-visible,
+.eval-page.report-detail-page .page-size__trigger:focus-visible,
+.eval-page.agentloop-task-detail-page .page-size__trigger:focus-visible,
+.eval-page.trace-source-detail-page .page-size__trigger:focus-visible,
+.eval-page.agentloop-task-detail-page .page-size__trigger:focus-visible,
+.eval-page.agentloop-task-detail-page .page-size__trigger:focus-visible {
+  border-color: var(--kj-color-brand);
+  outline: 2px solid var(--kj-color-focus-halo);
+  outline-offset: -1px;
+  box-shadow: none;
+}
+
+.eval-page.dataset-detail-page .page-size__trigger .trigger-label,
+.eval-page.agentloop-task-detail-page .page-size__trigger .trigger-label,
+.eval-page.metric-detail-page .page-size__trigger .trigger-label,
+.eval-page.agentloop-task-detail-page .page-size__trigger .trigger-label,
+.eval-page.report-detail-page .page-size__trigger .trigger-label,
+.eval-page.agentloop-task-detail-page .page-size__trigger .trigger-label,
+.eval-page.trace-source-detail-page .page-size__trigger .trigger-label,
+.eval-page.agentloop-task-detail-page .page-size__trigger .trigger-label,
+.eval-page.agentloop-task-detail-page .page-size__trigger .trigger-label {
+  overflow: hidden;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  font-size: inherit;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Chevron：7px CSS 三角（border-right + border-bottom 1.5px，旋转 45deg），
+   annotation 色、不随状态变色也不旋转；右缘距边框 10px（触发器 padding 8 + margin 2）。 */
+.eval-page.dataset-detail-page .page-size__arrow,
+.eval-page.agentloop-task-detail-page .page-size__arrow,
+.eval-page.metric-detail-page .page-size__arrow,
+.eval-page.agentloop-task-detail-page .page-size__arrow,
+.eval-page.report-detail-page .page-size__arrow,
+.eval-page.agentloop-task-detail-page .page-size__arrow,
+.eval-page.trace-source-detail-page .page-size__arrow,
+.eval-page.agentloop-task-detail-page .page-size__arrow,
+.eval-page.agentloop-task-detail-page .page-size__arrow {
+  display: block;
+  flex: 0 0 var(--kj-select-arrow-size);
+  width: var(--kj-select-arrow-size);
+  min-width: 0;
+  max-width: var(--kj-select-arrow-size);
+  height: var(--kj-select-arrow-size);
+  min-height: 0;
+  max-height: var(--kj-select-arrow-size);
+  margin-right: 2px;
+  padding: 0;
+  background: transparent;
+  color: var(--kj-color-text-annotation);
+  font-size: 0;
+  line-height: 0;
+  border: 0;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(45deg) translateY(-2px);
+}
+
+/* 菜单：挂载在 .eval-page 内（enhanceSelect 挂 root），距触发器 4px、方角、1px 边框、Popover 投影 */
+.eval-page.dataset-detail-page .popover,
+.eval-page.agentloop-task-detail-page .popover,
+.eval-page.metric-detail-page .popover,
+.eval-page.agentloop-task-detail-page .popover,
+.eval-page.report-detail-page .popover,
+.eval-page.agentloop-task-detail-page .popover,
+.eval-page.trace-source-detail-page .popover,
+.eval-page.agentloop-task-detail-page .popover,
+.eval-page.agentloop-task-detail-page .popover {
+  position: fixed;
+  z-index: 1000;
+  display: block;
+  min-width: 96px;
+  padding: var(--kj-space-4) 0;
+  border: 1px solid var(--kj-color-border);
+  border-radius: var(--kj-radius-none);
+  background: var(--kj-color-surface);
+  box-shadow: var(--kj-shadow-popover);
+  font-size: var(--kj-font-size-body);
+  line-height: var(--kj-line-height-body);
+}
+
+.eval-page.dataset-detail-page .popover__option,
+.eval-page.agentloop-task-detail-page .popover__option,
+.eval-page.metric-detail-page .popover__option,
+.eval-page.agentloop-task-detail-page .popover__option,
+.eval-page.report-detail-page .popover__option,
+.eval-page.agentloop-task-detail-page .popover__option,
+.eval-page.trace-source-detail-page .popover__option,
+.eval-page.agentloop-task-detail-page .popover__option,
+.eval-page.agentloop-task-detail-page .popover__option {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: var(--kj-control-height);
+  min-height: var(--kj-control-height);
+  padding: 0 var(--kj-space-12);
+  border: 0;
+  background: var(--kj-color-surface);
+  color: var(--kj-color-text-primary);
+  font-size: var(--kj-font-size-body);
+  font-weight: var(--kj-font-weight-regular);
+  line-height: var(--kj-line-height-body);
+  text-align: left;
+  white-space: nowrap;
+  outline: none;
+  cursor: pointer;
+}
+
+.eval-page.dataset-detail-page .popover__option:hover,
+.eval-page.agentloop-task-detail-page .popover__option:hover,
+.eval-page.dataset-detail-page .popover__option.is-active,
+.eval-page.agentloop-task-detail-page .popover__option.is-active,
+.eval-page.metric-detail-page .popover__option:hover,
+.eval-page.agentloop-task-detail-page .popover__option:hover,
+.eval-page.metric-detail-page .popover__option.is-active,
+.eval-page.agentloop-task-detail-page .popover__option.is-active,
+.eval-page.report-detail-page .popover__option:hover,
+.eval-page.agentloop-task-detail-page .popover__option:hover,
+.eval-page.report-detail-page .popover__option.is-active,
+.eval-page.agentloop-task-detail-page .popover__option.is-active,
+.eval-page.trace-source-detail-page .popover__option:hover,
+.eval-page.agentloop-task-detail-page .popover__option:hover,
+.eval-page.trace-source-detail-page .popover__option.is-active,
+.eval-page.agentloop-task-detail-page .popover__option.is-active,
+.eval-page.agentloop-task-detail-page .popover__option:hover,
+.eval-page.agentloop-task-detail-page .popover__option.is-active {
+  background: var(--kj-color-bg-soft);
+}
+
+.eval-page.dataset-detail-page .popover__option.is-selected,
+.eval-page.agentloop-task-detail-page .popover__option.is-selected,
+.eval-page.metric-detail-page .popover__option.is-selected,
+.eval-page.agentloop-task-detail-page .popover__option.is-selected,
+.eval-page.report-detail-page .popover__option.is-selected,
+.eval-page.agentloop-task-detail-page .popover__option.is-selected,
+.eval-page.trace-source-detail-page .popover__option.is-selected,
+.eval-page.agentloop-task-detail-page .popover__option.is-selected,
+.eval-page.agentloop-task-detail-page .popover__option.is-selected {
+  background: var(--kj-color-bg-soft);
+  color: var(--kj-color-brand);
+}
+
+/* 原生控件已由增强层隐藏（display:none），此处不再重复声明；保留可聚焦性由触发器承担。 */
+
+/* =============================================================================
+   L-B28 评测规则·复制按钮（2026-11-04 用户要求「评测规则内容右上角增加一个复制的图标」）
+   规范依据（详情抽屉.md:233；该条是平台唯一登记过复制按钮的条款）：
+     「复制图标只放在代码框右上角，图标按钮 24px × 24px，距代码框上、右均 8px，
+       无文字按钮、无边框、无底色、无投影。」
+   图标来源（详情抽屉.md:236 / :246）：
+     「复制按钮使用项目已有 CopyDocument 图标，不得自行绘制叉号或复制图形。」
+     本层采用详情抽屉参考实现第 329 行登记的同一份 CopyDocument SVG path，未自绘。
+   代码块字体：详情抽屉.md:233「代码块是正文中唯一可使用代码字体的内容」——
+     评测规则 <pre> 已用 monospace，符合。
+   复制反馈：详情抽屉.md:246「沿用项目既有反馈机制」→ 复用页面既有 showToast()，
+     不新增浮层、不改结构。
+   ============================================================================= */
+.eval-page.metric-detail-page .metric-rule-block,
+.eval-page.agentloop-task-detail-page .metric-rule-block {
+  position: relative;
+}
+
+.eval-page.metric-detail-page .metric-rule-block .detail-copy,
+.eval-page.agentloop-task-detail-page .metric-rule-block .detail-copy {
+  position: absolute;
+  top: var(--kj-space-8);
+  right: var(--kj-space-8);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--kj-space-24);
+  height: var(--kj-space-24);
+  padding: 0;
+  border: 0;
+  border-radius: var(--kj-radius-none);
+  background: transparent;
+  color: var(--kj-color-brand);
+  box-shadow: var(--kj-shadow-none);
+  cursor: pointer;
+}
+
+.eval-page.metric-detail-page .metric-rule-block .detail-copy:hover,
+.eval-page.agentloop-task-detail-page .metric-rule-block .detail-copy:hover {
+  color: var(--kj-color-brand-hover);
+}
+
+.eval-page.metric-detail-page .metric-rule-block .detail-copy:focus-visible,
+.eval-page.agentloop-task-detail-page .metric-rule-block .detail-copy:focus-visible {
+  outline: 2px solid var(--kj-color-brand);
+  outline-offset: 2px;
+}
+
+.eval-page.metric-detail-page .metric-rule-block .detail-copy svg,
+.eval-page.agentloop-task-detail-page .metric-rule-block .detail-copy svg {
+  display: block;
+  width: var(--kj-space-16);
+  height: var(--kj-space-16);
+  fill: currentColor;
+}
+
+/* 规则文本右侧留出复制按钮的命中区：24px 按钮 + 右侧 8px 内边距 = 32px，
+   否则长行会跑到按钮底下。pre 自身左右内边距 12px，故这里补 20px 余量。 */
+.eval-page.metric-detail-page .metric-rule-block pre,
+.eval-page.agentloop-task-detail-page .metric-rule-block pre {
+  padding-right: calc(var(--kj-space-24) + var(--kj-space-8) + var(--kj-space-12));
+}
+
+/* ==========================================================================
+   L-B25（2026-11-04）分页结构统一后的样式（详情页）
+   分页样式必须由本层自己提供，不得依赖 list-stack 层（否则禁用 list 层时详情页分页会塌）。
+   ========================================================================== */
+/* 每页条数触发器：宽 96px（分页与列表浮层 §2）。
+   不限列表作用域 —— 四层分页结构已统一，概览 / 表单 / 详情页同样命中。 */
+:is(.eval-page.dataset-detail-page, .eval-page.metric-detail-page, .eval-page.report-detail-page, .eval-page.trace-source-detail-page, .eval-page.agentloop-task-detail-page) .table-pagination .page-size-select {
+  display: inline-flex !important;
+  flex: 0 0 96px;
+  width: 96px;
+  min-width: 96px;
+  height: var(--kj-control-height);
+  align-items: center;
+}
+
+:is(.eval-page.dataset-detail-page, .eval-page.metric-detail-page, .eval-page.report-detail-page, .eval-page.trace-source-detail-page, .eval-page.agentloop-task-detail-page) .table-pagination .page-size-select .page-size__trigger {
+  width: 96px;
+  min-width: 96px;
+  padding: 0 var(--kj-input-select-padding-inline);
+}
+
+/* 跳页：前往 [input 40px] 页，控件间距 8px */
+/* 注意：本选择器加上 :has(.query-search-box) 后，概览页/表单页的跳页不会被命中，
+   故跳页样式改为不依赖列表页作用域，直接挂在 .table-pagination 下。 */
+:is(.eval-page.dataset-detail-page, .eval-page.metric-detail-page, .eval-page.report-detail-page, .eval-page.trace-source-detail-page, .eval-page.agentloop-task-detail-page) .table-pagination .table-pagination-jump {
+  display: inline-flex !important;
+  align-items: center;
+  /* 原型与各层可能给子元素 gap 归零，分页 §1 要求控件间距 8px，此处强制 */
+  gap: var(--kj-pagination-control-gap) !important;
+  height: var(--kj-control-height);
+  color: var(--kj-color-text-secondary);
+  font-size: var(--kj-font-size-body);
+  line-height: var(--kj-line-height-body);
+  white-space: nowrap;
+}
+
+/* 特异性说明：原型 styles.css:6189 的规则是
+     .eval-page input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), …
+     { padding-left: calc(10px + .2em) !important }
+   带 3 个 :not()，特异性 0,4,1。这里必须给出同等或更高特异性 + !important 才能压回 8px。 */
+.eval-page .table-pagination .table-pagination-jump input.table-pagination-jump__input,
+.eval-page .table-pagination .table-pagination-jump input:not([type="checkbox"]):not([type="radio"]):not([type="file"]) {
+  width: 40px !important;
+  min-width: 40px;
+  height: var(--kj-control-height);
+  /* 四个方向都要显式声明：number 输入框的浏览器默认上下 padding 是 1px，
+     会被表单页 §5「不得小于 8px」判定为违规。高度已由 height 固定，垂直居中不受影响。 */
+  padding: 0 var(--kj-input-select-padding-inline) !important;
+  border: 1px solid var(--kj-color-border-strong);
+  border-radius: var(--kj-radius-none);
+  background: var(--kj-color-surface);
+  color: var(--kj-color-text-primary);
+  font-size: var(--kj-font-size-body);
+  line-height: var(--kj-line-height-body);
+  text-align: center;
+  outline: none;
+  box-shadow: none;
+}
+
+/* 跳页输入框 Focus：品牌边框 + Focus Halo，不产生位移（§3） */
+/* 跳页 Focus：品牌边框 + Focus Halo（分页与列表浮层 §3）。
+   原型 styles.css:5754-5758：
+     .eval-page input:not([type=checkbox]):not([type=radio]):focus { border-color:#5b8ff9 !important;
+       box-shadow: 0 0 0 3px rgba(91,143,249,.12) !important }
+   特异性 0,4,1 + !important。这里必须同特异性或更高 + !important 才能压回 Token。 */
+.eval-page.eval-page .table-pagination .table-pagination-jump input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):focus {
+  border-color: var(--kj-color-brand) !important;
+  outline: 2px solid var(--kj-color-focus-halo) !important;
+  outline-offset: 0;
+  box-shadow: none !important;
+  color: var(--kj-color-text-primary) !important;
+  transition: border-color 0.15s;
+}
+
+/* 非聚焦态：无投影。
+   ⚠ 这里**不能**写 `border` 简写 —— 简写会把 border-color 一起重置，
+      从而在后出现的规则里覆盖掉 :focus 的 border-color 设置（本次踩过的坑）。
+      只写宽度与样式，颜色交给 :focus 规则单独控制。 */
+.eval-page.eval-page .table-pagination .table-pagination-jump input:not([type="checkbox"]):not([type="radio"]):not([type="file"]) {
+  border-width: 1px;
+  border-style: solid;
+  border-color: var(--kj-color-border-strong);
+  box-shadow: none;
+  color: var(--kj-color-text-primary);
+}
+
+/* 去掉数字输入的浏览器原生上下箭头，保持纯矩形控件 */
+:is(.eval-page.dataset-detail-page, .eval-page.metric-detail-page, .eval-page.report-detail-page, .eval-page.trace-source-detail-page, .eval-page.agentloop-task-detail-page) .table-pagination .table-pagination-jump input::-webkit-outer-spin-button,
+:is(.eval-page.dataset-detail-page, .eval-page.metric-detail-page, .eval-page.report-detail-page, .eval-page.trace-source-detail-page, .eval-page.agentloop-task-detail-page) .table-pagination .table-pagination-jump input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+/* =============================================================================
+   L-B32 评测得分区·压缩到 200px 高（2026-11-04 用户要求）
+   需求原文：「高度改为200。然后左边的圆环图表缩小一点，下面再加上说明文字，说明小字。」
+   做法：
+     · 面板总高锁 200px（含 1px 外框 → 内容盒 198px）；
+     · 环形 svg 154 → 116（同比例缩小，描边仍由 styles.css 的 stroke-width:7 驱动，
+       不改 linecap / 轨道 / 填充色）；
+     · 中心大数字 32 → 24px（环内径随之外缩，32px 会顶到环）；
+     · 环下新增一行说明小字（.report-score-orbit-note）；
+     · 左右两列的内边距同步收紧，使内容在 200px 内不裁切。
+   ⚠ 规范归属：独立详情页.md:93「分区内的图表不设统一容器样式，只占分区内容位」——
+     图表尺寸与容器高度本身不受模板约束，本轮按用户指定值执行。
+     环形 / 条形的**颜色与描边**未改动（仍是原型值）。
+   ============================================================================= */
+.eval-page.report-detail-page .report-score-layout,
+.eval-page.agentloop-task-detail-page .report-score-layout {
+  height: 200px;
+  min-height: 0;
+  padding: var(--kj-space-16) var(--kj-space-24);
+}
+
+.eval-page.report-detail-page .report-score-orbit,
+.eval-page.agentloop-task-detail-page .report-score-orbit {
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+}
+
+/* 环形尺寸：原型 styles.css:7389 是 154×154，按用户要求缩到 130（第一轮 116 偏小） */
+.eval-page.report-detail-page .report-score-orbit svg,
+.eval-page.agentloop-task-detail-page .report-score-orbit svg {
+  width: 130px;
+  height: 130px;
+}
+
+/* 环内文字随环等比缩小。环内可用直径 = 116 × (r48 - stroke7) / 60 ≈ 79px，
+   三行（18 标签 + 数值 + 18 单位）必须压进这个高度：
+     标签 12/18 + 数值 22/22 + 单位 12/18 = 58px，余 21px 由上下 margin 均分。
+   2026-11-04 用户反馈「字挨得太近太紧凑」→ 恢复行距：
+     行高 16 → 18px（回到详情页正文行高 token），三行之间补 3px 呼吸位，
+     总高 47.5 → 68px。环内可用半径 43px，文字块四角半径 41.6px，仍在环壁内。
+   同时去掉此前的 scale(0.88)：那是为压进小环做的几何缩放，会把字一起缩小，
+     现在靠行距排版就把高度控制在环内，无需缩放。
+/* 数值字号：22 → 24px（用户「别太小了」；环径已放大到 130，仍在内径 96 内） */
+.eval-page.report-detail-page .report-score-orbit strong,
+.eval-page.agentloop-task-detail-page .report-score-orbit strong {
+  margin: 0;
+  font-size: 24px;
+  line-height: 26px;
+}
+
+.eval-page.report-detail-page .report-score-orbit > div > span,
+.eval-page.agentloop-task-detail-page .report-score-orbit > div > span,
+.eval-page.report-detail-page .report-score-orbit > div > small,
+.eval-page.agentloop-task-detail-page .report-score-orbit > div > small {
+  line-height: var(--kj-line-height-body);
+}
+
+/* 环形区排版：grid 单列两行 —— 第 1 行圆环（.report-score-ring），第 2 行说明小字。
+   行距 8px（--kj-space-8）。环内文字块以 .report-score-ring 为锚，与环同心；
+   说明文字独立成行，不再与圆环抢中心轴。 */
+.eval-page.report-detail-page .report-score-orbit,
+.eval-page.agentloop-task-detail-page .report-score-orbit {
+  grid-template-rows: auto auto;
+  /* 环底到说明 6px：--kj-space-4 / --kj-space-8 之间无 6px 档，按用户「间距调小」取 6px 字面值 */
+  row-gap: 6px;
+  align-content: center;
+  justify-items: center;
+  padding: 0;
+}
+
+/* 圆环锚点：尺寸即环径。
+   2026-11-04 用户第二轮反馈「别太小了…又太挤了，间距调小一点」——
+   实测 116px 环的内径只有 86px，而三行文字占 68px（79%），上下仅余 9px，确实挤；
+   同时面板上下各留 29px 空白，环偏小。故环径 116 → 130（内径 86 → 96.4），
+   环内行距同时收紧（gap 3→2、数值行高 26→24），文字块 68 → 64px，
+   占比降到 66%，环内留白明显变多。 */
+.eval-page.report-detail-page .report-score-ring,
+.eval-page.agentloop-task-detail-page .report-score-ring {
+  position: relative;
+  display: block;
+  width: 130px;
+  height: 130px;
+}
+
+/* 环内文字块：由「相对 orbit 居中」改为「相对圆环锚点居中」。
+   ⚠ 同一选择器只能有一条规则：此前这里与上面一条重复声明，`gap: 3px` 把
+     用户要求的「间距调小」覆盖掉了（2026-11-04 实测 gap 仍为 3）。
+     三行间距必须用 gap，不能用 margin —— margin 会被 line-height 撑出的高度吞掉。 */
+.eval-page.report-detail-page .report-score-ring > div,
+.eval-page.agentloop-task-detail-page .report-score-ring > div {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+
+/* 说明小字：12px / 18px，三档文字阶梯的注解色 */
+.eval-page.report-detail-page .report-score-orbit-note,
+.eval-page.agentloop-task-detail-page .report-score-orbit-note {
+  margin: 0;
+  color: var(--kj-color-text-annotation);
+  font-size: var(--kj-font-size-body);
+  line-height: var(--kj-line-height-body);
+  text-align: center;
+  white-space: nowrap;
+}
+
+.eval-page.report-detail-page .report-score-evidence,
+.eval-page.agentloop-task-detail-page .report-score-evidence {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: 100%;
+  padding: var(--kj-space-16) 30px;
+}
+
+/* 标题与条形之间用 12px：200px 面板内若用原型的 20px，两条指标会被压到下半区 */
+.eval-page.report-detail-page .report-score-evidence-head,
+.eval-page.agentloop-task-detail-page .report-score-evidence-head {
+  margin-bottom: var(--kj-space-12);
+}
+
+/* 2026-11-04 用户要求「版本对比按钮放到标题右侧、右对齐」。
+   分区头原本是「竖条 + 标题」两段式；这里补成三段式：
+   竖条 / 标题 / 右侧操作区（margin-left:auto 推到最右），高度沿用分区头 18px 行高，
+   按钮自身 32px 高，用 align-items:center 垂直居中，不改变分区头下边距 16px。 */
+.eval-page.agentloop-task-detail-page .task-version-history-section .section-head {
+  display: flex;
+  align-items: center;
+  gap: var(--kj-space-8);
+}
+
+.eval-page.agentloop-task-detail-page .task-version-history-section .section-head > span:first-child {
+  flex: 0 0 auto;
+}
+
+.eval-page.agentloop-task-detail-page .task-version-history-section .section-head > .btn {
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+
+/* 2026-11-04 用户反馈「任务版本和当前那个状态都挤到一块了」。
+   根因：Tag 组件合同要求 `margin: 0`（见本文件 .table .tag 规则），
+   它把 task-versions.css 里 `.version-current-tag { margin-left: 8px }` 覆盖成了 0
+   （.eval-page.xxx .table .tag 特异性 400 > .task-version-table .version-current-tag 200）。
+   规范做法：**不在 Tag 上加 margin，改用外层容器 flex + gap**
+   （详情抽屉.md:250「Tag 间距 8px」、:458 `.detail-drawer__inline-tags { inline-flex; gap:8px }`）。
+   故给「版本号 + 当前」加一层 .task-version-inline-tags，由容器承担 8px 间距。
+   这也避免了「同一元素既受 Tag 合同约束又被页面私有 margin 拉扯」的两套规则并存。 */
+.eval-page.agentloop-task-detail-page .task-version-table .task-version-inline-tags {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--kj-space-8);
+  min-width: 0;
+}
+
+/* =============================================================================
+   L-B40 报告对比页（#report-compare）按规范模板修正
+   =============================================================================
+   ⚠ 页面类型登记状态：`candidate`（规范未登记）
+     已登记的正式页面类型只有：常规列表页 / 独立详情页 / 表单页 / 表单抽屉 /
+     详情抽屉 / 监控概览（页面节点地图.md「正式页面节点」）。「报告对比」不在其中，
+     按 页面节点地图.md「页面类型、模板、合同或主证据无法唯一确定时，状态必须为
+     candidate 或 blocked，先做只读审计，不得写代码猜测」——
+     本页的**页面级结构**（双报告选择器、双列得分对照、三块分区）无法从模板唯一确定，
+     故不动结构，只把页面内**已登记组件**（table / button / page-heading）收敛到各自合同。
+
+   本段修正的全部是已登记组件的不合规项（改前实测值 → 规范值）：
+     表头高度   41 / 40px  → 44px      （独立详情页.md:88；表格与固定操作列.md:52）
+     数据行高   41 / 45px  → 44px
+     表头底色   #f8fafc   → --kj-color-bg-soft #f7f8fa
+     表头字重   600        → 500
+     表头字号   12px       → 12px（不变）
+     数据行字号 13px       → 12px
+     单元格内边距 14px     → 16px（--kj-table-cell-padding-inline）
+     表格外框   无（0/0/0/0）→ 1px --kj-color-border
+     行分隔线   需为 --kj-color-border
+     Hover      context 表被强制 transparent（违反行 Hover = bg-soft）
+     圆角       3px        → 0
+     ============================================================================= */
+
+/* 令牌作用域：本页此前不在任何 token 作用域内（list/detail/form/overview 四层的
+   作用域门都不命中它），故先把 04-formal-templates/01-设计令牌/tokens.css 的同名同值
+   变量挂到页面根，避免页面内出现第二套硬编码色板。 */
+.eval-page.report-comparison-page {
+  --kj-color-brand: #365edf;
+  --kj-color-brand-hover: #244bd8;
+  --kj-color-text-primary: rgba(39, 48, 75, 0.85);
+  --kj-color-text-secondary: rgba(39, 48, 75, 0.65);
+  --kj-color-text-annotation: rgba(39, 48, 75, 0.45);
+  --kj-color-surface: #ffffff;
+  --kj-color-bg-soft: #f7f8fa;
+  --kj-color-border: #e5e6eb;
+  --kj-color-border-strong: #dcdfe6;
+  --kj-color-success: #30bd82;
+  --kj-color-success-bg: #eaf8f2;
+  --kj-color-neutral: rgba(39, 48, 75, 0.65);
+  --kj-color-neutral-bg: #f2f3f5;
+  --kj-color-text-disabled: rgba(39, 48, 75, 0.35);
+  --kj-font-size-body: 12px;
+  --kj-font-size-title: 14px;
+  --kj-line-height-body: 18px;
+  --kj-font-weight-regular: 400;
+  --kj-font-weight-medium: 500;
+  --kj-font-weight-semibold: 600;
+  --kj-radius-none: 0px;
+  --kj-table-row-height: 44px;
+  --kj-table-cell-padding-inline: 16px;
+  --kj-control-height: 32px;
+  --kj-button-height: 32px;
+  --kj-button-padding-inline: 16px;
+  --kj-button-group-gap: 8px;
+  --kj-space-4: 4px;
+  --kj-space-8: 8px;
+  --kj-space-12: 12px;
+  --kj-space-16: 16px;
+  --kj-space-20: 20px;
+  --kj-space-24: 24px;
+  --kj-space-32: 32px;
+}
+
+/* 表格外框：规范要求由 .table-frame 绘制四条 1px，.table-scroll 不得画。
+   本页两张表既无 .table-frame、.table-scroll 也没有边框 → 表格完全没有外框（实测 0/0/0/0）。
+   结构迁移（补 .table-frame 包裹层）按 表格与固定操作列.md:3 需单独确认，
+   本轮先由 .table-scroll 代画同一条外框，视觉结果与 frame 一致；
+   「外框应归 .table-frame」登记为待迁移（见 verify 脚本同名断言）。 */
+.eval-page.report-comparison-page .report-comparison-context-table,
+.eval-page.report-comparison-page .report-comparison-metrics-table {
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  width: 100%;
+  min-width: 0;
+}
+
+.eval-page.report-comparison-page .table-scroll {
+  border: 1px solid var(--kj-color-border);
+  border-radius: var(--kj-radius-none);
+  background: var(--kj-color-surface);
+}
+
+/* 表头：44px / 12px / 500 / bg-soft / text-primary / 左右 16px（独立详情页.md:88） */
+.eval-page.report-comparison-page .report-comparison-context-table thead th,
+.eval-page.report-comparison-page .report-comparison-metrics-table thead th {
+  height: var(--kj-table-row-height);
+  padding: 0 var(--kj-table-cell-padding-inline);
+  background: var(--kj-color-bg-soft);
+  color: var(--kj-color-text-primary);
+  font-size: var(--kj-font-size-body);
+  font-weight: var(--kj-font-weight-medium);
+  line-height: var(--kj-line-height-body);
+  text-align: left;
+  vertical-align: middle;
+  border: 0;
+  border-bottom: 1px solid var(--kj-color-border);
+  white-space: nowrap;
+}
+
+/* 数据行：44px（单行基准）/ 12px / 400 / text-primary / 左右 16px */
+.eval-page.report-comparison-page .report-comparison-context-table tbody td,
+.eval-page.report-comparison-page .report-comparison-metrics-table tbody td {
+  height: var(--kj-table-row-height);
+  padding: 0 var(--kj-table-cell-padding-inline);
+  color: var(--kj-color-text-primary);
+  font-size: var(--kj-font-size-body);
+  font-weight: var(--kj-font-weight-regular);
+  line-height: var(--kj-line-height-body);
+  text-align: left;
+  vertical-align: middle;
+  border: 0;
+  border-bottom: 1px solid var(--kj-color-border);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* 末行不画下边线：底线由 .table-scroll 外框唯一提供（表格与固定操作列.md A1-C29）。
+   按实际渲染的可见行判定，不用 :last-child —— 但这两张表 data-no-pagination、
+   无筛选/搜索改变可见行集合，故此处 :last-child 与可见行等价；
+   如后续加筛选，须改为 JS 打 is-last-visible 标记（与其余列表同一做法）。 */
+.eval-page.report-comparison-page .report-comparison-context-table tbody tr:last-child > *,
+.eval-page.report-comparison-page .report-comparison-metrics-table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+/* 行标签列（对比项 / 运行 ID / …）：属名值表的标签列语义 —— bg-soft 底、12px/400、
+   text-primary（独立详情页.md:89）。对齐保持左对齐，与本表 thead「对比项」同一条左缘；
+   规范对「名值表标签列」写的是右对齐，但本表是**双值列的对比矩阵**、不是键值参数表，
+   右对齐会让标签与其上方的列表头错位，故按数据表对齐口径执行（登记为人工裁决项）。 */
+.eval-page.report-comparison-page .report-comparison-context-table tbody th {
+  height: var(--kj-table-row-height);
+  padding: 0 var(--kj-table-cell-padding-inline);
+  background: var(--kj-color-bg-soft);
+  color: var(--kj-color-text-primary);
+  font-size: var(--kj-font-size-body);
+  font-weight: var(--kj-font-weight-regular);
+  line-height: var(--kj-line-height-body);
+  text-align: left;
+  vertical-align: middle;
+  border: 0;
+  border-bottom: 1px solid var(--kj-color-border);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* 行 Hover = bg-soft（表格与固定操作列.md:54）。
+   原型 report-comparison.css:32 把 context 表 hover 强制成 transparent，
+   与本页其它表及全平台口径不一致 → 统一为 bg-soft。 */
+.eval-page.report-comparison-page .report-comparison-context-table tbody tr:hover > th,
+.eval-page.report-comparison-page .report-comparison-context-table tbody tr:hover > td,
+.eval-page.report-comparison-page .report-comparison-metrics-table tbody tr:hover > td {
+  background: var(--kj-color-bg-soft);
+}
+
+/* 「较高」高亮：语义色收敛到 Token（--kj-color-success / --kj-color-success-bg），
+   不再使用 #f0fbf6 / #087443 两处硬编码色。
+   ⚠ 一致性：改前只有「较高」一侧有底色，另一侧透明，同一区块两半不对称；
+   现改为**两侧同底色**，仅「较高」一侧加 success-bg + success 文字，
+   并保留「较高」小字标注 —— 视觉重心不偏向任一侧。 */
+/* 得分格：两格内边距**完全一致**（0 16px）——与表格单元格 padding 同值，
+   使「报告 B 综合得分」文字左缘与两张表「报告 B」表头文字左缘落在同一条线上。
+   原型 report-comparison.css:6 给第一格 `padding-left: 0`，导致：
+     · 第一格文字贴容器左缘、绿块从容器左缘起；
+     · 第二格文字缩进 28px；
+     · 两格文字基线不同，且绿块左侧没有留白、与右侧对称性被破坏
+       （2026-11-05 用户截图指出「改出这么多 bug」）。
+   统一 24px 后，两格的「标签 / 数值 / 较高」左缘一致、绿块留白对称。
+   ⚠ 必须用 !important 之外的最高特异性：原型选择器 `.report-comparison-score > div:first-child`
+   特异性 0,3,1（含伪类），本规则用 `.report-comparison-page .report-comparison-score > div:first-child`
+   特异性 0,4,1 才能压过。 */
+.eval-page.report-comparison-page .report-comparison-score > div {
+  padding: 0 var(--kj-space-16);
+  background: var(--kj-color-surface);
+}
+
+.eval-page.report-comparison-page .report-comparison-score > div:first-child {
+  padding-left: var(--kj-space-16);
+}
+
+.eval-page.report-comparison-page .report-comparison-score .score-higher {
+  background: var(--kj-color-success-bg);
+}
+
+.eval-page.report-comparison-page .report-comparison-score .score-higher b,
+.eval-page.report-comparison-page .report-comparison-score .score-higher small {
+  color: var(--kj-color-success);
+}
+
+.eval-page.report-comparison-page .report-comparison-metrics-table td.score-higher {
+  background: var(--kj-color-success-bg);
+  color: var(--kj-color-success);
+  font-weight: var(--kj-font-weight-medium);
+}
+
+/* 「差异行」底色：原型用 #f5f9ff（非 token 的淡蓝）。规范未为「对比差异」登记专用色，
+   且差异已由该行标签与数值的语义表达，故不保留装饰底色，避免自造色板。 */
+.eval-page.report-comparison-page .report-comparison-context-table .is-different td {
+  background: transparent;
+}
+
+/* 文案色：13px / #667085 / #344054 / #98a2b3 / 11px 全部收敛到 token 三档文字阶梯 */
+.eval-page.report-comparison-page .report-comparison-score span {
+  color: var(--kj-color-text-secondary);
+  font-size: var(--kj-font-size-body);
+  line-height: var(--kj-line-height-body);
+}
+
+.eval-page.report-comparison-page .report-comparison-score small {
+  color: var(--kj-color-text-annotation);
+  font-size: var(--kj-font-size-body);
+  line-height: var(--kj-line-height-body);
+}
+
+.eval-page.report-comparison-page .report-comparison-score b {
+  color: var(--kj-color-text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 圆角：全页仅 0（规范 --kj-radius-none；改前双报告选择器为 3px） */
+.eval-page.report-comparison-page .report-comparison-selection {
+  border: 1px solid var(--kj-color-border);
+  border-radius: var(--kj-radius-none);
+  background: var(--kj-color-surface);
+}
+
+/* =============================================================================
+   L-B41 报告对比页：组件样式对齐（不涉及布局）
+   =============================================================================
+   用户要求：「先把基本的规范和组件样式对齐，布局基本没问题」。
+   本段只修正**已登记组件**与**通用文字/色板/圆角/投影**的违规值，不动任何布局结构。
+
+   改前实测 → 规范值：
+   ┌ 按钮 .btn
+   │   padding 14px          → 0 16px      （按钮与表单控件.md；--kj-button-padding-inline）
+   │   border-radius 6px     → 0px         （--kj-radius-none）
+   │   font-size 14px        → 12px        （--kj-font-size-body）
+   │   次要按钮 bg #f2f5fb    → surface + 1px border-strong + text-secondary
+   │   主按钮 bg #274bd0     → --kj-color-brand #365edf
+   │   主按钮 box-shadow     → none        （按钮无投影）
+   ├ 链接 .link
+   │   font-size 14px        → 12px
+   │   color rgb(49,88,223)  → --kj-color-brand #365edf
+   │   margin-right 10px     → 0（间距交给容器 gap）
+   ├ 分区头 .section-head
+   │   字号 14px/600         → 12px/600/18px
+   │   无品牌竖条            → 2×12px --kj-color-brand + 8px 间距（独立详情页.md:69）
+   │   margin 16px 0 10px    → 0 0 16px
+   ├ 面包屑
+   │   margin -4px 0 18px    → 0（独立详情页.md:62）
+   │   color rgb(76,85,108)  → --kj-color-text-annotation
+   ├ 文字阶梯：13px（24 处）/ 11px / 14px → 12px；行高 → 18px
+   └ 色板：rgb(36,49,77) / rgb(52,64,84) / rgb(102,112,133) / rgb(228,231,236)
+          / rgb(29,41,57) / rgb(38,59,87) / rgb(242,244,247) 等硬编码 → token
+   ============================================================================= */
+
+/* ── 1. 按钮：白底描边次要态 + 品牌色主操作，32px 高、0 16 内边距、零圆角、无投影 ── */
+.eval-page.report-comparison-page .btn {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--kj-button-height);
+  min-height: var(--kj-button-height);
+  padding: 0 var(--kj-button-padding-inline);
+  border: 1px solid var(--kj-color-border-strong);
+  border-radius: var(--kj-radius-none);
+  background: var(--kj-color-surface);
+  color: var(--kj-color-text-secondary);
+  font-size: var(--kj-font-size-body);
+  font-weight: var(--kj-font-weight-regular);
+  line-height: var(--kj-line-height-body);
+  white-space: nowrap;
+  box-shadow: none;
+  transition: none;
+}
+
+.eval-page.report-comparison-page .btn:hover {
+  border-color: var(--kj-color-brand);
+  background: var(--kj-color-surface);
+  color: var(--kj-color-brand);
+}
+
+.eval-page.report-comparison-page .btn.primary,
+.eval-page.report-comparison-page .btn.primary:hover {
+  border-color: var(--kj-color-brand);
+  background: var(--kj-color-brand);
+  color: var(--kj-color-surface);
+  box-shadow: none;
+}
+
+.eval-page.report-comparison-page .btn.primary:hover {
+  border-color: var(--kj-color-brand-hover);
+  background: var(--kj-color-brand-hover);
+}
+
+.eval-page.report-comparison-page .btn:disabled,
+.eval-page.report-comparison-page .btn.primary:disabled {
+  border-color: var(--kj-color-border);
+  background: var(--kj-color-bg-soft);
+  color: var(--kj-color-text-disabled);
+  cursor: not-allowed;
+}
+
+.eval-page.report-comparison-page .btn:focus-visible {
+  outline: 2px solid var(--kj-color-brand);
+  outline-offset: 2px;
+}
+
+/* ── 2. 文字链接：12px / 品牌色 / 无外边距（间距交给容器 gap） ── */
+.eval-page.report-comparison-page .link,
+.eval-page.report-comparison-page .breadcrumb-link {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--kj-color-brand);
+  font-size: var(--kj-font-size-body);
+  font-weight: var(--kj-font-weight-regular);
+  line-height: var(--kj-line-height-body);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.eval-page.report-comparison-page .link:hover {
+  color: var(--kj-color-brand-hover);
+}
+
+.eval-page.report-comparison-page .report-comparison-links {
+  display: flex;
+  align-items: center;
+  gap: var(--kj-space-16);
+}
+
+/* ── 3. 分区头：2×12px 品牌竖条 + 8px 间距 + 12px/600/18px + 下边距 16px ── */
+.eval-page.report-comparison-page .section-head {
+  display: flex;
+  align-items: center;
+  gap: var(--kj-space-8);
+  min-height: var(--kj-line-height-body);
+  margin: 0 0 var(--kj-space-16);
+  padding: 0;
+  border: 0;
+  color: var(--kj-color-text-primary);
+  font-size: var(--kj-font-size-body);
+  font-weight: var(--kj-font-weight-semibold);
+  line-height: var(--kj-line-height-body);
+}
+
+/* ⚠ 必须先归零原型自带的分区头竖条，否则会出现**两条**竖条：
+   styles.css:5232 `.eval-page .section-head > span:first-child`
+   用 `border-left: 3px solid #2468f2` + `padding-left: 9px` 画了一条（视觉宽 3px），
+   下面又用 ::before 画了规范的 2×12px —— 两条并排（2026-11-05 用户截图指出「改出这么多 bug」）。
+   详情/列表层在各自作用域里把 span 的 `border: 0; padding: 0` 归零后才加 ::before，
+   本页也必须同样处理。 */
+.eval-page.report-comparison-page .section-head > span:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--kj-space-8);
+  min-height: var(--kj-line-height-body);
+  padding: 0;
+  border: 0;
+  color: var(--kj-color-text-primary);
+  font-size: var(--kj-font-size-body);
+  font-weight: var(--kj-font-weight-semibold);
+  line-height: var(--kj-line-height-body);
+}
+
+.eval-page.report-comparison-page .section-head > span:first-child::before {
+  display: block;
+  flex: 0 0 2px;
+  width: 2px;
+  height: 12px;
+  background: var(--kj-color-brand);
+  content: "";
+}
+
+/* 分区头右侧的操作位（查看报告 A / B）靠右 */
+.eval-page.report-comparison-page .section-head > .report-comparison-links {
+  margin-left: auto;
+}
+
+/* ── 4. 面包屑：外边距 0、12/18、注解色 ── */
+.eval-page.report-comparison-page .page-breadcrumb {
+  margin: 0;
+  color: var(--kj-color-text-annotation);
+  font-size: var(--kj-font-size-body);
+  line-height: var(--kj-line-height-body);
+}
+
+/* 面包屑分隔符：规范为 padding 0 6px（独立详情页.md:62）。
+   间距档位只有 4/8，无 6px token，故用字面值，不编造 --kj-space-6。 */
+.eval-page.report-comparison-page .page-breadcrumb .breadcrumb-path > span {
+  padding: 0 6px;
+  color: var(--kj-color-border-strong);
+}
+
+/* ── 5. 双报告选择卡片：圆角 0、边框 token、内部文字 12px ── */
+.eval-page.report-comparison-page .report-comparison-selection {
+  border: 1px solid var(--kj-color-border);
+  border-radius: var(--kj-radius-none);
+  background: var(--kj-color-surface);
+}
+
+/* 卡片头（报告 A / B + 更换报告）：与下方字段列表之间 16px，
+   使「标题行」与「字段列表」形成明确的两个块，不再出现元素归属不明的中间层。 */
+.eval-page.report-comparison-page .report-comparison-selection-head {
+  margin-bottom: var(--kj-space-16);
+  color: var(--kj-color-text-primary);
+  font-size: var(--kj-font-size-body);
+  font-weight: var(--kj-font-weight-semibold);
+  line-height: var(--kj-line-height-body);
+}
+
+/* RUN ID 现为字段列表第一行：值列里的链接按钮按普通文字尺寸、无外边距，
+   与其它字段的值左缘对齐（2026-11-05 用户要求归属明确）。 */
+.eval-page.report-comparison-page .report-comparison-run {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--kj-color-brand);
+  font-size: var(--kj-font-size-body);
+  font-weight: var(--kj-font-weight-regular);
+  line-height: var(--kj-line-height-body);
+  text-align: left;
+}
+
+.eval-page.report-comparison-page .report-comparison-run {
+  font-size: var(--kj-font-size-body);
+  line-height: var(--kj-line-height-body);
+}
+
+.eval-page.report-comparison-page .report-comparison-summary {
+  font-size: var(--kj-font-size-body);
+  line-height: var(--kj-line-height-body);
+}
+
+.eval-page.report-comparison-page .report-comparison-summary dt {
+  color: var(--kj-color-text-secondary);
+}
+
+.eval-page.report-comparison-page .report-comparison-summary dd {
+  color: var(--kj-color-text-primary);
+}
+
+/* ── 6. 得分对照：分隔线 token、标签/单位 12px、大数字保持展示字号但色归 token ── */
+.eval-page.report-comparison-page .report-comparison-score {
+  border-top: 1px solid var(--kj-color-border);
+  border-bottom: 1px solid var(--kj-color-border);
+}
+
+.eval-page.report-comparison-page .report-comparison-score > div {
+  border-right: 1px solid var(--kj-color-border);
+}
+
+.eval-page.report-comparison-page .report-comparison-score > div:last-child {
+  border-right: 0;
+}
+
+.eval-page.report-comparison-page .report-comparison-score span {
+  color: var(--kj-color-text-secondary);
+  font-size: var(--kj-font-size-body);
+  line-height: var(--kj-line-height-body);
+}
+
+.eval-page.report-comparison-page .report-comparison-score small {
+  color: var(--kj-color-text-annotation);
+  font-size: var(--kj-font-size-body);
+  line-height: var(--kj-line-height-body);
+}
+
+/* 综合得分是展示数值（非正文），字号保留 28px，仅把行高与色值归位到 token */
+.eval-page.report-comparison-page .report-comparison-score b {
+  color: var(--kj-color-text-primary);
+  font-size: 28px;
+  font-weight: var(--kj-font-weight-semibold);
+  line-height: 36px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── 7. 对比结论正文 / 「仅一份报告」标记：12/18 + token 色；标记去圆角 ── */
+.eval-page.report-comparison-page .report-comparison-markdown {
+  color: var(--kj-color-text-primary);
+  font-size: var(--kj-font-size-body);
+  line-height: var(--kj-line-height-body);
+}
+
+.eval-page.report-comparison-page .report-comparison-markdown strong {
+  color: var(--kj-color-text-primary);
+  font-weight: var(--kj-font-weight-semibold);
+}
+
+.eval-page.report-comparison-page .report-comparison-only {
+  color: var(--kj-color-text-secondary);
+  font-size: var(--kj-font-size-body);
+  line-height: var(--kj-line-height-body);
+}
+
+/* 「仅 N 项」小标记：11px → 12px；圆角 10px → 0（规范 --kj-radius-none，全页无圆角）；
+   底色 #f2f4f7 → neutral-bg token */
+.eval-page.report-comparison-page .report-comparison-only em {
+  min-width: 18px;
+  padding: 0 var(--kj-space-4);
+  border-radius: var(--kj-radius-none);
+  background: var(--kj-color-neutral-bg);
+  color: var(--kj-color-neutral);
+  font-size: var(--kj-font-size-body);
+  line-height: var(--kj-line-height-body);
+}
+
+/* ── 8. 空态提示：正文 12/18 + 次要文字色 ── */
+.eval-page.report-comparison-page .report-comparison-prompt,
+.eval-page.report-comparison-page .empty-state {
+  color: var(--kj-color-text-secondary);
+  font-size: var(--kj-font-size-body);
+  line-height: var(--kj-line-height-body);
+}
+
+/* ── 9. 页面根：正文基准 12/18 + text-primary（此前被 13px 继承） ── */
+.eval-page.report-comparison-page {
+  color: var(--kj-color-text-primary);
+  font-size: var(--kj-font-size-body);
+  line-height: var(--kj-line-height-body);
+}
+
+/* ── 10. 收尾：清除最后 5 处非 token 色（承 L-B41） ──
+   实测残留来源：
+     · .empty-state.report-comparison-prompt  背景 #fbfcff、边框 #d5dfef（非 token 淡蓝）
+     · 该空态内 <b>                           #344054
+     · 分区头 <span>                          #263b57（L-B41 的 span 规则被 .section-head 继承色盖回）
+     · table / thead / tbody / tr             #e4e7ec（原型 `--line` 直接落在表格容器上）
+   全部改为 token；表格容器自身边框归零（线只由单元格与 .table-scroll 画，避免 A1-C29 叠线）。 */
+.eval-page.report-comparison-page .report-comparison-prompt {
+  border: 0;
+  background: transparent;
+  color: var(--kj-color-text-secondary);
+}
+
+.eval-page.report-comparison-page .report-comparison-prompt b {
+  color: var(--kj-color-text-primary);
+  font-size: var(--kj-font-size-body);
+  font-weight: var(--kj-font-weight-medium);
+  line-height: var(--kj-line-height-body);
+}
+
+.eval-page.report-comparison-page .section-head > span:first-child {
+  color: var(--kj-color-text-primary);
+}
+
+.eval-page.report-comparison-page .report-comparison-context-table,
+.eval-page.report-comparison-page .report-comparison-metrics-table,
+.eval-page.report-comparison-page .report-comparison-context-table thead,
+.eval-page.report-comparison-page .report-comparison-context-table tbody,
+.eval-page.report-comparison-page .report-comparison-context-table tr,
+.eval-page.report-comparison-page .report-comparison-metrics-table thead,
+.eval-page.report-comparison-page .report-comparison-metrics-table tbody,
+.eval-page.report-comparison-page .report-comparison-metrics-table tr {
+  border-color: transparent;
+}
+
+/* 表格自身不画外框（规范：外框归 .table-frame，本页由 .table-scroll 代画，登记待迁移） */
+.eval-page.report-comparison-page .report-comparison-context-table,
+.eval-page.report-comparison-page .report-comparison-metrics-table {
+  border: 0;
+  background: var(--kj-color-surface);
+}
+
+/* ── 11. 双报告选择卡头部的「报告 A / 报告 B」：浏览器默认 <b> 字重 900（未声明），
+   与全站字重阶梯（400/500/600）不符 → 归位为 600（--kj-font-weight-semibold）。 ── */
+/* 2026-11-05 用户要求「报告 A 和报告 B 这两个标题文字改为 14 号」。
+   改前是 12px（--kj-font-size-body），与卡片内字段同级、层次不够。
+   14px 是本项目既有的「标题级」字号（详情页 h1 14/600/20、表单页分区标题 14px），
+   行高按 14px 正文比例取 21px（原型 body 的 1.5 倍）。 */
+.eval-page.report-comparison-page .report-comparison-selection-head > b {
+  color: var(--kj-color-text-primary);
+  font-size: var(--kj-font-size-title);
+  font-weight: var(--kj-font-weight-semibold);
+  line-height: 21px;
+}
+
+/* =============================================================================
+   L-B42 报告对比页：面包屑间距 / 两卡列对齐 / 结论分行（2026-11-05 用户反馈）
+   =============================================================================
+   ① 面包屑「都挤一起」：实测「当前位置：」与按钮、「评测报告」与「|」、
+      「|」与「报告对比」之间全是 0 间距 —— 因为分隔符 span 的 padding 只作用于自身内部，
+      而文本节点之间的空白被 flex/HTML 压缩。改为容器 gap 统一 6px + 分隔符去 padding。
+   ② 两卡「一块靠左一块靠右」：实测两张卡内 dt/dd 的 x 偏移完全一致（21/89/310/378），
+      问题在于 **dd 宽度按内容自适应**（160.6 / 84.6 / 14.9），右列 dd 左缘虽对齐但
+      各格右缘参差，视觉上像没对齐。改为 dd 撑满剩余列宽、列宽用 minmax(0,1fr) 均分。
+   ③ 结论「都堆一行」：markdown 是单个 div 内的连续文本，靠浏览器自动折行；
+      四个「标签：内容」挤成一段。改为每个标签独立一行（strong 块级 + 内容成行）。
+   ============================================================================= */
+
+/* ── ① 面包屑：整条 gap 6px，分隔符不再自带上/下内边距 ── */
+.eval-page.report-comparison-page .page-breadcrumb .breadcrumb-path {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--kj-line-height-body);
+}
+
+.eval-page.report-comparison-page .page-breadcrumb .breadcrumb-path > span {
+  padding: 0;
+  color: var(--kj-color-border-strong);
+}
+
+.eval-page.report-comparison-page .page-breadcrumb .breadcrumb-link {
+  margin: 0;
+  color: var(--kj-color-brand);
+}
+
+/* ── ①.5 四处「报告 B」文字必须落在同一条垂直线（2026-11-05 用户第二次澄清）──
+   用户原话：「你没看到从上到下这个四个报告 B 的文字的位置不对齐吗」。
+   实测四处**文字左缘**（1440 视口，绝对 x）：
+     ① 顶部卡片「报告 B」        841   ← 容器 820 + padding 20
+     ② 得分区「报告 B 综合得分」   836   ← 容器 812 + padding 24
+     ③ 报告信息表「报告 B」       828   ← 单元格 812 + padding 16
+     ④ 指标对比表「报告 B 得分」   828   ← 单元格 812 + padding 16
+   ③④ 的单元格起点（812）与②的格起点（812）本来就一致，错位纯粹来自 **padding 不同**（16/24/20）；
+   ①的容器起点 820 则是因为两卡之间有 16px gap。
+   → 统一基准取 ③④：容器 812 + padding 16 = **828**（表格单元格 padding 16 是规范值，不动）。
+     ② 得分区 padding 24 → 16；
+     ① 卡片 gap 16 → 0（使卡 2 容器起点 = 812）+ padding 20 → 16；
+        卡 2 取消左边框，避免与卡 1 右边框叠成 2px 双线（A1-C29 同类问题）。
+   结果：四处文字左缘全部 = 828，且随视口等比平移（差值恒为 0）。 */
+.eval-page.report-comparison-page .report-comparison-score {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* ① 两卡并排且容器起点落在内容区中线（812）：gap 16 → 0 */
+.eval-page.report-comparison-page .report-comparison-controls {
+  gap: 0;
+  /* 2026-11-05 用户指出「规范里面面包屑位置是固定的，距离下面内容的边距是 24px」。
+     规范 独立详情页.md:62-63：
+       :62「面包屑条…整条外边距 0（与页面顶部的间距由页面 padding-top 承担）」
+       :63「标题行外边距 18px 0 16px（上边距为面包屑→标题盒间距 18px，加行高内距后视觉 24px）」
+     即：**面包屑→其下方内容块的视觉间距恒为 24px**。
+     本页没有 h1 标题行（面包屑直接接报告卡片），原型 report-comparison.css:2 只给了
+     `margin-bottom: 24px`，**没有 margin-top** → 实测面包屑盒底到卡片顶部 = 0px、文字到底仅 3px。
+     本层补 margin-top: 24px（盒间距 24，文字视觉 27，与详情页「视觉 24」同口径）。 */
+  margin-top: var(--kj-space-24);
+}
+
+.eval-page.report-comparison-page .report-comparison-selection {
+  padding: var(--kj-space-16);
+}
+
+/* 卡 2 的左边框由卡 1 的右边框唯一提供，防止叠成 2px */
+.eval-page.report-comparison-page .report-comparison-selection + .report-comparison-selection {
+  border-left: 0;
+}
+
+/* ── ② 两卡摘要：**单列垂直排列**，所有字段值落在同一条垂直线上 ──
+   改前是「所属任务 / 评测对象」占整行、其余四个各占半行的混排（is-wide），
+   导致值列出现「左、左、左/右、左/右」的参差（用户 2026-11-05 指出
+   「报告B的内容没有垂直对齐，你看左左右左的」）。
+   对比页两卡必须结构同构、值列同一条左缘 → 统一单列，每行一个字段。
+   卡片会相应变高，但换来了严格垂直对齐，也顺带解决窄视口下值区被压到 87px 的问题。 */
+.eval-page.report-comparison-page .report-comparison-summary {
+  grid-template-columns: minmax(0, 1fr);
+  column-gap: 0;
+  row-gap: var(--kj-space-8);
+}
+
+.eval-page.report-comparison-page .report-comparison-summary > div {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: var(--kj-space-12);
+  min-width: 0;
+}
+
+.eval-page.report-comparison-page .report-comparison-summary dt {
+  flex: none;
+  color: var(--kj-color-text-secondary);
+}
+
+.eval-page.report-comparison-page .report-comparison-summary dd {
+  min-width: 0;
+  margin: 0;
+  color: var(--kj-color-text-primary);
+  overflow-wrap: anywhere;
+}
+
+/* ── ③ 对比结论：每个标签独占一行，内容跟在标签后成行，不再整段连排 ── */
+.eval-page.report-comparison-page .report-comparison-markdown {
+  display: block;
+  color: var(--kj-color-text-primary);
+  font-size: var(--kj-font-size-body);
+  line-height: var(--kj-line-height-body);
+}
+
+.eval-page.report-comparison-page .report-comparison-markdown strong {
+  display: inline;
+  color: var(--kj-color-text-primary);
+  font-weight: var(--kj-font-weight-semibold);
+}
+
+/* 四个「标签 + 内容」之间换行：原实现用空格连接成一个文本流。
+   通过给每段内容前插入块级换行不可行（内容由 JS 拼 HTML），
+   故改为「标签前的空格转块级边界」：用 strong 的 display 控制。
+   ⚠ 见 analysis.js 同步改动：markdown 改为逐行 <p> 输出，这里只做排版兜底。 */
+.eval-page.report-comparison-page .report-comparison-markdown > p {
+  margin: 0 0 var(--kj-space-8);
+  font-size: var(--kj-font-size-body);
+  line-height: var(--kj-line-height-body);
+}
+
+.eval-page.report-comparison-page .report-comparison-markdown > p:last-child {
+  margin-bottom: 0;
+}

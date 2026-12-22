@@ -1,0 +1,15 @@
+.report-evidence-layer { z-index: 95; }
+.report-evidence-drawer { width: 720px; min-width: 0; max-width: calc(100vw - 20px); }
+.report-evidence-drawer .drawer-header { justify-content: flex-start; padding: 0 56px 0 24px; flex: 0 0 50px; }
+.report-evidence-drawer .drawer-body { min-height: 0; padding: 20px 24px; overflow: auto; }
+.report-evidence-drawer .drawer-footer { flex: 0 0 56px; justify-content: flex-end; padding: 0 24px; }
+.report-evidence-close { position: absolute; right: 20px; padding: 4px; border: 0; background: transparent; color: #98a2b3; font-size: 24px; line-height: 1; cursor: pointer; }
+.report-evidence-metric { margin: 0 0 18px; color: #475467; font-size: 13px; line-height: 1.6; }
+.report-evidence-table { width: 100%; min-width: 480px; table-layout: fixed; }
+.report-evidence-table th, .report-evidence-table td { padding: 12px; text-align: left; vertical-align: top; font-size: 13px; }
+.report-evidence-table th { background: #f8fafc; color: #667085; font-weight: 500; }
+.report-evidence-table .evidence-preview { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.report-evidence-fields { margin: 16px 0 0; font-size: 13px; line-height: 1.8; }
+.report-evidence-fields > div { margin-bottom: 20px; }
+.report-evidence-fields dt { margin-bottom: 6px; color: #667085; }
+.report-evidence-fields dd { margin: 0; padding: 12px 14px; border: 1px solid #eaecf0; border-radius: 3px; color: #344054; white-space: pre-wrap; overflow-wrap: anywhere; }

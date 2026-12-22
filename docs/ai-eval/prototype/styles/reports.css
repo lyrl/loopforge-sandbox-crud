@@ -1,0 +1,31 @@
+.report-list-tools { display: flex; flex: 0 0 auto; align-items: center; gap: 12px; margin-left: auto; color: #667085; font-size: 13px; white-space: nowrap; }
+.report-query-box { overflow-x: auto; }
+.report-query-box .query-filter { flex-wrap: nowrap; min-width: max-content; }
+.report-query-box .query-fields { flex: 0 0 auto; flex-wrap: nowrap; }
+.report-query-box .query-search-actions { flex: 0 0 auto; width: auto; }
+.report-query-box .query-field:first-child input { width: 300px; }
+.report-query-box select { min-width: 140px; }
+.eval-page .table.report-table { width: 100%; min-width: 1216px; table-layout: fixed; }
+.report-table th,
+.report-table td { text-align: left; vertical-align: middle; }
+.report-detail-page { width: 100%; max-width: none; }
+.eval-page .table.report-basic-table { width: 100%; min-width: 0; table-layout: fixed; }
+.eval-page .table.report-basic-table th,
+.eval-page .table.report-basic-table td { padding: 10px 14px; vertical-align: middle; white-space: pre-wrap; overflow-wrap: anywhere; }
+.eval-page .table.report-basic-table th { background: #f8fafc; }
+.eval-page .table.report-basic-table tbody tr:hover,
+.eval-page .table.report-basic-table tbody tr:hover td { background: inherit; border-color: #eaecf0; }
+.eval-page .table.report-metrics-table { width: 100%; min-width: 760px; table-layout: fixed; }
+.eval-page .table.report-metrics-table td { padding: 12px 14px; white-space: pre-wrap; overflow-wrap: anywhere; vertical-align: top; }
+.report-detail-page .report-bar-chart > div > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.report-detail-page .report-score-evidence { min-width: 0; }
+.report-detail-page .report-score-orbit strong { font-size: 32px; }
+.report-detail-page .empty-state .btn { margin-top: 16px; }
+@media (max-width: 760px) {
+  .report-detail-page .report-score-layout { grid-template-columns: 1fr; }
+}
+
+.report-table td:nth-child(2),
+.report-table td:nth-child(3),
+.report-table td:nth-child(6) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+

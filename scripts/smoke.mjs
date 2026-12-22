@@ -1,11 +1,16 @@
 // Opens the list page and checks that what it shows came from /api/v1.
 // argv: <page url> <output dir>. Exit 0 pass, 1 product check failed, 2 browser unavailable.
+// SMOKE_API_MATCH: substring picking which GET is "the list" (default: first successful GET).
+// SMOKE_MIN_NAMES: how many named items that list must return (default 2, the template PRD's seed).
 import { createRequire } from 'node:module';
 import { writeFileSync } from 'node:fs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const [url, out] = process.argv.slice(2);
+const API_MATCH = process.env.SMOKE_API_MATCH || '';
+const MIN_NAMES = Number(process.env.SMOKE_MIN_NAMES ?? 2);
+console.log(`[smoke] url=${url} apiMatch=${API_MATCH || '(first GET)'} minNames=${MIN_NAMES}`);
 const ERROR_TEXT = /请求失败|加载失败|Failed to fetch|NetworkError|Internal Server Error/;
 
 let browser;
@@ -44,14 +49,14 @@ const collect = (v) => {
     Object.values(v).forEach(collect);
   }
 };
-const listCall = apiCalls.find((c) => c.method === 'GET' && c.status === 200 && c.body);
+const listCall = apiCalls.find((c) => c.method === 'GET' && c.status === 200 && c.body && c.url.includes(API_MATCH));
 if (listCall) collect(listCall.body);
 
 const failures = [];
 if (!apiCalls.length) failures.push('页面没有发出任何 /api/v1 请求（数据不是来自接口）');
 for (const c of apiCalls.filter((c) => c.status >= 400)) failures.push(`接口 ${c.method} ${c.url} 返回 ${c.status}`);
-if (apiCalls.length && !listCall) failures.push('没有成功的 /api/v1 GET 列表响应');
-if (listCall && names.length < 2) failures.push(`列表接口只返回 ${names.length} 条带 name 的数据，PRD 要求预置 2 个内置模板`);
+if (apiCalls.length && !listCall) failures.push(`没有成功的 /api/v1 GET 列表响应${API_MATCH ? `（匹配 ${API_MATCH}）` : ''}`);
+if (listCall && names.length < MIN_NAMES) failures.push(`列表接口 ${listCall.url} 只返回 ${names.length} 条带 name 的数据，要求至少 ${MIN_NAMES} 条`);
 const missing = names.filter((n) => !text.includes(n));
 if (missing.length) failures.push(`接口返回但页面没显示：${missing.join('、')}`);
 const err = text.match(ERROR_TEXT);

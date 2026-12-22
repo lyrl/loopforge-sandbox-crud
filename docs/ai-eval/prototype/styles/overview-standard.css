@@ -1,0 +1,2135 @@
+/* =============================================================================
+   监控概览 · 纯视觉收敛层（CORRECT / 仅样式）
+   模板：B6-TPL-STD-005 Monitoring Overview
+
+   依据（视觉真源）：
+   - 设计规范严格执行版-20261023/科杰平台UI设计系统-生产包-V1.2-20260911
+   - 10-ai-execution-layer/B6-page-template-registry.md（B6-TPL-STD-005 段）
+   - 10-ai-execution-layer/B6-baseline-production-profile.md（B6-PROFILE-BASELINE-V1）
+   - 10-ai-execution-layer/A1-decision-record.md（A1-C25 / A1-C27 / A1-C29）
+   - 04-formal-templates/03-页面模板/监控概览.md
+   - 04-formal-templates/03-页面模板/contracts/monitor-overview.json
+   - 04-formal-templates/02-组件/按钮与表单控件.md、表格与固定操作列.md、分页与列表浮层.md
+   - 04-formal-templates/01-设计令牌/tokens.css
+   - 04-formal-templates/05-验收/监控概览验收清单.md
+
+   约束（业务真源未动）：
+   - 不改 scripts/**、不改路由、字段、请求、权限、状态与事件绑定。
+   - 不新增脚本；本文件是本页唯一新增视觉层。
+   - 作用域门：.eval-page.evaluation-overview（仅本页；analysis-overview 重定向到同一页，随同一并生效）。
+
+   未落地项（需结构 / 交互整改，见《规范符合性核对与待定夺清单》）：
+   快捷范围分段控件、自定义下拉、日期单控件、刷新与最近更新时间、使用分析两列与分布面板、
+   指标对比行、空态图、Tooltip 浮层、分页 SVG 箭头与 96px 浮层、.table-frame 与面板头、
+   Loading / Error 态、图表内部配色（人工区）、table-layout: auto。
+   ============================================================================= */
+
+/* =============================================================================
+   0. 设计令牌（与 04-formal-templates/01-设计令牌/tokens.css 同名同值）
+      原型 styles.css 未定义任何 --kj-* 变量，故在作用域根逐字声明，
+      不写 :root、不影响其他页面。与列表页批次 styles/list-standard.css 同一做法。
+   ============================================================================= */
+.eval-page.evaluation-overview {
+  /* COLORS */
+  --kj-color-brand: #365edf;
+  --kj-color-brand-hover: #244bd8;
+  --kj-color-text-primary: rgba(39, 48, 75, 0.85);
+  --kj-color-text-secondary: rgba(39, 48, 75, 0.65);
+  --kj-color-text-annotation: rgba(39, 48, 75, 0.45);
+  --kj-color-text-disabled: rgba(39, 48, 75, 0.35);
+  --kj-color-text-placeholder: #c9cdd2;
+  --kj-color-surface: #ffffff;
+  --kj-color-bg-soft: #f7f8fa;
+  --kj-color-border: #e5e6eb;
+  --kj-color-border-strong: #dcdfe6;
+  --kj-color-focus-halo: rgba(54, 94, 223, 0.08);
+  --kj-color-success: #30bd82;
+  --kj-color-success-bg: #eaf8f2;
+  --kj-color-info: #365edf;
+  --kj-color-info-bg: #eff2fc;
+  --kj-color-danger: #e94c35;
+  --kj-color-danger-bg: #fdecea;
+
+  /* SPACING */
+  --kj-space-0: 0px;
+  --kj-space-4: 4px;
+  --kj-space-8: 8px;
+  --kj-space-12: 12px;
+  --kj-space-16: 16px;
+  --kj-space-24: 24px;
+  --kj-space-32: 32px;
+
+  /* TYPOGRAPHY */
+  --kj-font-size-body: 12px;
+  --kj-font-size-title: 14px;
+  --kj-line-height-body: 18px;
+  --kj-line-height-title: 20px;
+  --kj-font-weight-regular: 400;
+  --kj-font-weight-medium: 500;
+  --kj-font-weight-semibold: 600;
+
+  /* SHAPE AND SHADOW */
+  --kj-radius-none: 0px;
+  --kj-shadow-none: none;
+
+  /* SEMANTIC SIZES */
+  --kj-control-height: 32px;
+  --kj-table-row-height: 44px;
+  --kj-pagination-height: 64px;
+  --kj-pagination-padding-inline: 24px;
+  --kj-table-cell-padding-inline: 16px;
+  --kj-input-select-padding-inline: 8px;
+  --kj-button-padding-inline: 16px;
+  --kj-button-group-gap: 8px;
+  --kj-page-padding: 24px;
+  /* 补齐本页用到的控件 Token（与 tokens.css 同名同值，A1-C30 已把筛选控件改为 160） */
+  --kj-list-filter-control-width: 160px;
+  --kj-select-arrow-size: 7px;
+  --kj-select-arrow-inset-right: 10px;
+  --kj-shadow-popover: 0 4px 12px rgba(29, 33, 41, 0.12);
+}
+
+/* =============================================================================
+   1. 页面与标题（§4）
+      §4：页面白底，内边距 24px 24px 32px；不做卡片化；标题 14/20/600；
+          标题区高 24px；标题→筛选 16px。
+      .main 已提供 24px 三边内边距，此处只补齐底部到 32px。
+   ============================================================================= */
+.eval-page.evaluation-overview .popover {
+  /* 下拉菜单挂在本页根内，继承上面同一份 Token（不复制第二套值） */
+  position: fixed;
+  z-index: 1000;
+  min-width: 96px;
+  padding: var(--kj-space-4) 0;
+  border: 1px solid var(--kj-color-border);
+  border-radius: var(--kj-radius-none);
+  background: var(--kj-color-surface);
+  box-shadow: var(--kj-shadow-popover);
+  font-size: var(--kj-font-size-body);
+  line-height: var(--kj-line-height-body);
+}
+
+.eval-page.evaluation-overview .popover__option {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: var(--kj-control-height);
+  padding: 0 var(--kj-space-12);
+  border: 0;
+  background: var(--kj-color-surface);
+  color: var(--kj-color-text-primary);
+  font-size: var(--kj-font-size-body);
+  font-weight: var(--kj-font-weight-regular);
+  line-height: var(--kj-line-height-body);
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.eval-page.evaluation-overview .popover__option:hover,
+.eval-page.evaluation-overview .popover__option.is-selected {
+  background: var(--kj-color-bg-soft);
+}
+
+.eval-page.evaluation-overview .popover__option.is-selected {
+  color: var(--kj-color-brand);
+}
+
+.eval-page.evaluation-overview {
+  padding-bottom: var(--kj-space-8);
+  color: var(--kj-color-text-primary);
+  background: var(--kj-color-surface);
+}
+
+.eval-page.evaluation-overview .page-head {
+  height: 24px;
+  min-height: 24px;
+  margin: 0 0 var(--kj-space-16);
+}
+
+.eval-page.evaluation-overview .page-head .page-title {
+  margin: 0;
+  color: var(--kj-color-text-primary);
+  font-size: var(--kj-font-size-title);
+  font-weight: var(--kj-font-weight-semibold);
+  line-height: var(--kj-line-height-title);
+}
+
+/* 分区标题（§8：2px × 12px 品牌竖条 + 12/18/600；竖条用 ::before，禁 border-left） */
+.eval-page.evaluation-overview .overview-section-heading h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--kj-space-8);
+  margin: 0;
+  color: var(--kj-color-text-primary);
+  font-size: var(--kj-font-size-body);
+  font-weight: var(--kj-font-weight-semibold);
+  line-height: var(--kj-line-height-body);
+}
+
+.eval-page.evaluation-overview .overview-section-heading h2::before {
+  display: block;
+  width: 2px;
+  height: 12px;
+  flex: 0 0 2px;
+  background: var(--kj-color-brand);
+  content: "";
+}
+
+/* =============================================================================
+   2. 时间范围与刷新（§5）
+      §5：筛选区高 40px；控件 32px 高、1px border-strong、直角、
+          内容横向内边距 8px、Body 排版；同组按钮间距 8px；
+          按钮高 32 / 横向内边距 16 / 直角 / 全状态无投影。
+      快捷范围与下拉的「分段控件 / 自定义 popover」属结构整改，本文件不做。
+   ============================================================================= */
+.eval-page.evaluation-overview .overview-filter {
+  /* 1440 下为单行 40px：内容 32 + 上下各 4（对齐参考实现 height:40 + 居中 32 控件）。
+     低于该宽度时按键位组换行，避免页面根出现横向滚动（§4 禁止项）。 */
+  min-height: 40px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--kj-space-8) var(--kj-space-12);
+  margin: 0 0 var(--kj-space-16);
+  padding: var(--kj-space-4) 0;
+}
+
+/* 快捷时间范围不带可见标签（监控概览参考实现.html:535-541 只有 role=group 的 .segmented，
+   没有 label 文案；§5.1:81-86 亦未登记标签）。
+   DOM 里的 <span>统计时间</span> 由 overview.js 生成、本轮不改 JS，故在视觉层移除；
+   可访问名称由分段组自身的 aria-label 提供，不丢语义。 */
+.eval-page.evaluation-overview .overview-filter > label:has(select.overview-range-select) > span:first-child {
+  display: none;
+}
+
+/* 筛选字段：与常规列表页「Label 段 + 值段」两段式一体框同款
+   （list-standard.css:306-321 / 参考实现 .filter-unit）。
+   Label 段四边 1px border-strong、右边框 0、内边距 12；值段紧跟其后、gap 0，
+   由值段左边框承担唯一分隔线。 */
+.eval-page.evaluation-overview .overview-filter > label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  color: var(--kj-color-text-secondary);
+  font-size: var(--kj-font-size-body);
+  line-height: var(--kj-line-height-body);
+  white-space: nowrap;
+}
+
+.eval-page.evaluation-overview .overview-filter > label > span:first-child {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  height: var(--kj-control-height);
+  padding: 0 var(--kj-space-12);
+  border: 1px solid var(--kj-color-border-strong);
+  border-right: 0;
+  border-radius: var(--kj-radius-none);
+  background: transparent;
+  color: var(--kj-color-text-secondary);
+  font-size: var(--kj-font-size-body);
+  line-height: var(--kj-line-height-body);
+}
+
+.eval-page.evaluation-overview .overview-filter .form-control {
+  height: var(--kj-control-height);
+  min-height: var(--kj-control-height);
+  padding: 0 var(--kj-input-select-padding-inline) !important;
+  border: 1px solid var(--kj-color-border-strong) !important;
+  border-radius: var(--kj-radius-none);
+  background: var(--kj-color-surface);
+  box-shadow: var(--kj-shadow-none);
+  color: var(--kj-color-text-secondary);
+  font-size: var(--kj-font-size-body);
+  line-height: var(--kj-line-height-body);
+}
+
+.eval-page.evaluation-overview .overview-filter .form-control option,
+.eval-page.evaluation-overview .overview-records .table-pagination option {
+  font-size: var(--kj-font-size-body);
+  line-height: var(--kj-line-height-body);
+}
+
+/* Hover / 鼠标点击 Focus：只转品牌边框，不留投影（按钮与表单控件 §2）。
+   原型 styles.css:5752-5758、:6182-6183 给 `.eval-page select:focus / .form-control:focus`
+   追加了非 Token 的 `#5b8ff9` 边框与 `rgba(91,143,249,.12)` 投影且带 !important；
+   本层不改原型文件，用同作用域 + 更高特异性 + !important 压回 Token 值。 */
+.eval-page.evaluation-overview .overview-filter .form-control:hover,
+.eval-page.evaluation-overview .overview-filter .form-control:focus {
+  border-color: var(--kj-color-brand) !important;
+  box-shadow: var(--kj-shadow-none) !important;
+  outline: 0;
+}
+
+/* 键盘 Focus：品牌边框 + 2px focus halo + outline-offset -1px，选择器用 :focus-visible。
+   口径依据（Q4 裁决 2026-11-02）：
+   - 知识库-UI交接包 src/styles/index.scss:1452-1456（用户亲手调过的实现，同款三件套）；
+   - 同项目已验收列表层 list-standard.css:272-277（Search 输入）、:472-477（按钮）、:748-752（表格文字按钮）；
+   - 分页与列表浮层 §2:24「Focus 不额外绘制 outline」→ 鼠标点击不出环，由 :focus-visible 承担；
+   - 基础交互规则 §4「键盘焦点必须可见 / 禁止 outline:none 后无替代」→ 键盘聚焦必须有环。 */
+.eval-page.evaluation-overview .overview-filter .form-control:focus-visible {
+  border-color: var(--kj-color-brand) !important;
+  outline: 2px solid var(--kj-color-focus-halo) !important;
+  outline-offset: -1px;
+  box-shadow: var(--kj-shadow-none) !important;
+}
+
+/* 日期区间（监控概览 §5.2，行 90-92）：
+   「控件尺寸 360 × 32px，1px --kj-color-border-strong 外框，白底，直角」
+   「左侧日历图标 16 × 16px，颜色 --kj-color-text-annotation」
+   「起止日期之间使用 -，两侧各 8px」
+   DOM 不动：仍是原生 input[type=date] ×2（取值与 onchange 事件源），
+   由本层把两个原生框合并成一个 360 宽单框，原生框只保留透明边框承担焦点态。 */
+.eval-page.evaluation-overview .overview-filter .overview-date-range {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--kj-space-8);
+  width: 360px;
+  min-width: 360px;
+  height: var(--kj-control-height);
+  padding: 0 var(--kj-space-12);
+  border: 1px solid var(--kj-color-border-strong);
+  border-radius: var(--kj-radius-none);
+  background: var(--kj-color-surface);
+  box-shadow: var(--kj-shadow-none);
+  color: var(--kj-color-text-annotation);
+  font-size: var(--kj-font-size-body);
+  line-height: var(--kj-line-height-body);
+}
+
+.eval-page.evaluation-overview .overview-filter .overview-date-range:hover,
+.eval-page.evaluation-overview .overview-filter .overview-date-range:focus-within {
+  border-color: var(--kj-color-brand);
+}
+
+/* 左侧日历图标：与参考实现同一几何（viewBox 24，rect 3/5/18/16，M8 3v4M16 3v4M3 10h18），
+   16 × 16、annotation 色；用 mask 着色，不引入图标库、不写死第二套颜色。 */
+.eval-page.evaluation-overview .overview-filter .overview-date-range::before {
+  content: "";
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+  background-color: var(--kj-color-text-annotation);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round'%3E%3Crect x='3' y='5' width='18' height='16'/%3E%3Cpath d='M8 3v4M16 3v4M3 10h18'/%3E%3C/svg%3E") center / 16px 16px no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round'%3E%3Crect x='3' y='5' width='18' height='16'/%3E%3Cpath d='M8 3v4M16 3v4M3 10h18'/%3E%3C/svg%3E") center / 16px 16px no-repeat;
+}
+
+/* 原生日期框并入单框：边框透明（保留 1px 以承载焦点态），背景透明，内容内边距仍是 8px（按钮与表单控件 §2）。 */
+.eval-page.evaluation-overview .overview-filter .overview-date-range input.form-control {
+  position: relative;
+  flex: 1 1 0;
+  width: 0;
+  min-width: 0;
+  height: calc(var(--kj-control-height) - 2px);
+  min-height: 0;
+  padding: 0 var(--kj-input-select-padding-inline) !important;
+  border: 1px solid transparent !important;
+  border-radius: var(--kj-radius-none);
+  background: transparent;
+  box-shadow: var(--kj-shadow-none);
+  color: var(--kj-color-text-secondary);
+  font-size: var(--kj-font-size-body);
+  line-height: var(--kj-line-height-body);
+}
+
+/* 焦点态归整组 360 × 32 容器（§5.2:90 的控件是整组，不是单侧输入框）：
+   单框保持透明边框，由 .overview-date-range:focus-within 把外框转品牌色。 */
+.eval-page.evaluation-overview .overview-filter .overview-date-range input.form-control:focus,
+.eval-page.evaluation-overview .overview-filter .overview-date-range input.form-control:focus-visible {
+  border-color: transparent !important;
+  outline: none;
+}
+
+/* 原生日历指示器彻底移除。
+   2026-11-04 起改用已登记下拉浮层视觉的自绘面板（§5.2:93 明确禁止保留浏览器原生浮层），
+   旧写法「铺满透明命中区」仍会调起 Chrome 原生日历，故删除。 */
+.eval-page.evaluation-overview .overview-filter .overview-date-range input.form-control::-webkit-calendar-picker-indicator {
+  display: none !important;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+/* 起止分隔符：§5.2 要求「-」，DOM 文案「至」保留不动，仅视觉呈现为 -。 */
+.eval-page.evaluation-overview .overview-filter .overview-date-range > span {
+  flex: 0 0 auto;
+  color: var(--kj-color-text-annotation);
+  font-size: 0;
+}
+
+.eval-page.evaluation-overview .overview-filter .overview-date-range > span::after {
+  content: "-";
+  font-size: var(--kj-font-size-body);
+  line-height: var(--kj-line-height-body);
+}
+
+/* 查询 / 重置：筛选命令组，组内 8px（A1-C25 第 4 条）。
+   命令组与左侧筛选控件的组间距由 .overview-filter 列间距提供（12px，§5.2）；
+   此处不写 margin-left —— 规范未登记「左组 ↔ 命令组」的独立间距，不得自拟（Q2 裁决 2026-11-02）。 */
+.eval-page.evaluation-overview .overview-filter-actions {
+  gap: var(--kj-button-group-gap);
+}
+
+.eval-page.evaluation-overview .overview-filter-actions .btn {
+  height: var(--kj-control-height);
+  padding: 0 var(--kj-button-padding-inline);
+  border: 1px solid var(--kj-color-border-strong);
+  border-radius: var(--kj-radius-none);
+  background: var(--kj-color-surface);
+  box-shadow: var(--kj-shadow-none);
+  color: var(--kj-color-text-secondary);
+  font-size: var(--kj-font-size-body);
+  font-weight: var(--kj-font-weight-regular);
+  line-height: var(--kj-line-height-body);
+}
+
+.eval-page.evaluation-overview .overview-filter-actions .btn:hover {
+  border-color: var(--kj-color-brand);
+  background: var(--kj-color-surface);
+  box-shadow: var(--kj-shadow-none);
+  color: var(--kj-color-brand);
+}
+
+.eval-page.evaluation-overview .overview-filter-actions .btn.primary {
+  border-color: var(--kj-color-brand);
+  background: var(--kj-color-brand);
+  box-shadow: var(--kj-shadow-none);
+  color: var(--kj-color-surface);
+}
+
+.eval-page.evaluation-overview .overview-filter-actions .btn.primary:hover {
+  border-color: var(--kj-color-brand-hover);
+  background: var(--kj-color-brand-hover);
+  box-shadow: var(--kj-shadow-none);
+  color: var(--kj-color-surface);
+}
+
+/* =============================================================================
+   3. 整体概览指标卡（§6）
+      §6：单行 8 列网格、列间距 8px；卡最小高 92px、内边距 16px 8px、
+          1px border、bg-soft、直角、无投影；卡内垂直居中、文字水平居中。
+      卡数由业务决定（本页 4 个），每卡 span 2 恰好等分整行，网格仍为 8 列。
+   ============================================================================= */
+.eval-page.evaluation-overview .overview-statistics {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: var(--kj-space-8);
+  margin: 0 0 var(--kj-space-16);
+  padding: 0;
+  border: 0;
+  border-radius: var(--kj-radius-none);
+  background: transparent;
+  box-shadow: var(--kj-shadow-none);
+}
+
+.eval-page.evaluation-overview .overview-stat {
+  /* 2026-11-04 用户裁定：
+     ① 底色由 bg-soft 改为 surface（白底）—— 偏离 §6:107「背景 bg-soft」，
+        登记为已批准例外；收益是与趋势面板 / 明细面板同一材质；
+     ② 卡内由「居中对齐」改为「左对齐 + 左侧图标」—— 偏离 §6:108「垂直居中、文字水平居中」，
+        登记为已批准例外；
+     ③ 图标：规范未登记指标卡图标（缺口），按用户指令新增，
+        用 CSS mask 内联 SVG 绘制，不引入图标库（同日历图标的既有做法）。 */
+  position: relative;
+  grid-column: span 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  min-height: 92px;
+  margin: 0;
+  padding: var(--kj-space-16) var(--kj-space-12) var(--kj-space-16) 68px;
+  border: 1px solid var(--kj-color-border);
+  border-radius: var(--kj-radius-none);
+  background: var(--kj-color-surface);
+  box-shadow: var(--kj-shadow-none);
+  color: var(--kj-color-text-primary);
+  text-align: left;
+}
+
+/* 左侧指标图标成品：浅色圆角底 + 实心彩色图标（2026-11-04 用户指定样式）。
+   图标来源 iconfont.cn（四个图标路径见下），用 CSS mask 着色，不引入字体库 / JS。
+   底块 40 × 40、圆角 7px（用户参考图 66px 块 / 约 11px 圆角 ≈ 1:6）；
+   图标 20 × 20 居中于底块；间距 16 + 32 + 12。 */
+.eval-page.evaluation-overview .overview-stat::before {
+  content: "";
+  position: absolute;
+  left: var(--kj-space-16);
+  top: calc(50% - 20px);
+  width: 40px;
+  height: 40px;
+  border-radius: 7px;
+  background: var(--kj-color-info-bg);
+  pointer-events: none;
+}
+
+.eval-page.evaluation-overview .overview-stat::after {
+  content: "";
+  position: absolute;
+  left: calc(var(--kj-space-16) + 10px);
+  top: calc(50% - 10px);
+  width: 20px;
+  height: 20px;
+  background-color: var(--kj-color-brand);
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-size: 20px 20px;
+  mask-size: 20px 20px;
+  pointer-events: none;
+}
+
+/* 卡1 发起运行：闪电（iconfont「闪电」，fill）—— 品牌蓝 */
+.eval-page.evaluation-overview .overview-stat:nth-child(1)::before {
+  background: var(--kj-color-info-bg);
+}
+.eval-page.evaluation-overview .overview-stat:nth-child(1)::after {
+  background-color: var(--kj-color-brand);
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns%3D'http://www.w3.org/2000/svg' viewBox%3D'0 0 1024 1024'%3E%3Cg fill%3D'%23000'%3E%3Cpath d%3D'M395.765333 586.570667h-171.733333c-22.421333 0-37.888-22.442667-29.909333-43.381334L364.768 95.274667A32 32 0 0 1 394.666667 74.666667h287.957333c22.72 0 38.208 23.018667 29.632 44.064l-99.36 243.882666h187.050667c27.509333 0 42.186667 32.426667 24.042666 53.098667l-458.602666 522.56c-22.293333 25.408-63.626667 3.392-54.976-29.28l85.354666-322.421333z'/%3E%3C/g%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns%3D'http://www.w3.org/2000/svg' viewBox%3D'0 0 1024 1024'%3E%3Cg fill%3D'%23000'%3E%3Cpath d%3D'M395.765333 586.570667h-171.733333c-22.421333 0-37.888-22.442667-29.909333-43.381334L364.768 95.274667A32 32 0 0 1 394.666667 74.666667h287.957333c22.72 0 38.208 23.018667 29.632 44.064l-99.36 243.882666h187.050667c27.509333 0 42.186667 32.426667 24.042666 53.098667l-458.602666 522.56c-22.293333 25.408-63.626667 3.392-54.976-29.28l85.354666-322.421333z'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* 卡2 已完成：实心圆对勾（iconfont「对勾-圆形-面性」）—— 成功绿 */
+.eval-page.evaluation-overview .overview-stat:nth-child(2)::before {
+  background: var(--kj-color-success-bg);
+}
+.eval-page.evaluation-overview .overview-stat:nth-child(2)::after {
+  background-color: var(--kj-color-success);
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns%3D'http://www.w3.org/2000/svg' viewBox%3D'0 0 1024 1024'%3E%3Cg fill%3D'%23000'%3E%3Cpath d%3D'M972.608 318.08c26.24 61.44 39.04 127.36 39.04 194.56 0 67.84-13.44 133.12-39.04 194.56-25.6 59.52-61.44 113.28-107.52 158.72-46.08 46.08-99.2 81.92-158.72 107.52-61.44 25.6-127.36 39.04-194.56 39.04s-133.12-12.8-194.56-39.04c-59.52-25.6-112.64-61.44-158.72-107.52a497.6 497.6 0 0 1-107.52-158.72 505.28 505.28 0 0 1 0-389.12c25.6-59.52 61.44-113.28 107.52-158.72 46.08-46.08 99.2-81.92 158.72-107.52a505.28 505.28 0 0 1 389.12 0c59.52 25.6 113.28 61.44 158.72 107.52 46.08 46.08 81.92 99.2 107.52 158.72z m-192 47.36c-19.84-19.84-43.52-20.48-64-0.64l-255.36 257.28-124.16-125.44c-19.84-20.48-48.64-20.48-68.48 0-19.84 19.84-14.72 46.08 5.12 65.92l153.6 153.6 0.64 0.64c19.84 19.84 47.36 19.2 67.2 0l286.08-286.08c19.84-19.84 19.84-45.44-0.64-65.28z'/%3E%3C/g%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns%3D'http://www.w3.org/2000/svg' viewBox%3D'0 0 1024 1024'%3E%3Cg fill%3D'%23000'%3E%3Cpath d%3D'M972.608 318.08c26.24 61.44 39.04 127.36 39.04 194.56 0 67.84-13.44 133.12-39.04 194.56-25.6 59.52-61.44 113.28-107.52 158.72-46.08 46.08-99.2 81.92-158.72 107.52-61.44 25.6-127.36 39.04-194.56 39.04s-133.12-12.8-194.56-39.04c-59.52-25.6-112.64-61.44-158.72-107.52a497.6 497.6 0 0 1-107.52-158.72 505.28 505.28 0 0 1 0-389.12c25.6-59.52 61.44-113.28 107.52-158.72 46.08-46.08 99.2-81.92 158.72-107.52a505.28 505.28 0 0 1 389.12 0c59.52 25.6 113.28 61.44 158.72 107.52 46.08 46.08 81.92 99.2 107.52 158.72z m-192 47.36c-19.84-19.84-43.52-20.48-64-0.64l-255.36 257.28-124.16-125.44c-19.84-20.48-48.64-20.48-68.48 0-19.84 19.84-14.72 46.08 5.12 65.92l153.6 153.6 0.64 0.64c19.84 19.84 47.36 19.2 67.2 0l286.08-286.08c19.84-19.84 19.84-45.44-0.64-65.28z'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* 卡3 已失败：实心圆叉（iconfont「关闭-圆形面性-24」）—— 危险红 */
+.eval-page.evaluation-overview .overview-stat:nth-child(3)::before {
+  background: var(--kj-color-danger-bg);
+}
+.eval-page.evaluation-overview .overview-stat:nth-child(3)::after {
+  background-color: var(--kj-color-danger);
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns%3D'http://www.w3.org/2000/svg' viewBox%3D'0 0 1024 1024'%3E%3Cg fill%3D'%23000'%3E%3Cpath d%3D'M512 51.2c254.506667 0 460.8 206.293333 460.8 460.8 0 254.506667-206.293333 460.8-460.8 460.8-254.506667 0-460.8-206.293333-460.8-460.8C51.2 257.493333 257.493333 51.2 512 51.2zM404.309333 356.565333a34.133333 34.133333 0 0 0-44.458666 51.584L463.786667 512l-103.893334 103.850667-3.285333 3.84a34.133333 34.133333 0 0 0 51.584 44.458666L512 560.213333l103.850667 103.893334 3.84 3.285333a34.133333 34.133333 0 0 0 44.458666-51.584L560.213333 512l103.893334-103.850667 3.285333-3.84a34.133333 34.133333 0 0 0-51.584-44.458666L512 463.786667 408.149333 359.850667z'/%3E%3C/g%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns%3D'http://www.w3.org/2000/svg' viewBox%3D'0 0 1024 1024'%3E%3Cg fill%3D'%23000'%3E%3Cpath d%3D'M512 51.2c254.506667 0 460.8 206.293333 460.8 460.8 0 254.506667-206.293333 460.8-460.8 460.8-254.506667 0-460.8-206.293333-460.8-460.8C51.2 257.493333 257.493333 51.2 512 51.2zM404.309333 356.565333a34.133333 34.133333 0 0 0-44.458666 51.584L463.786667 512l-103.893334 103.850667-3.285333 3.84a34.133333 34.133333 0 0 0 51.584 44.458666L512 560.213333l103.850667 103.893334 3.84 3.285333a34.133333 34.133333 0 0 0 44.458666-51.584L560.213333 512l103.893334-103.850667 3.285333-3.84a34.133333 34.133333 0 0 0-51.584-44.458666L512 463.786667 408.149333 359.850667z'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* 卡4 执行成功率：百分号（iconfont「率」）—— 品牌蓝 */
+.eval-page.evaluation-overview .overview-stat:nth-child(4)::before {
+  background: var(--kj-color-info-bg);
+}
+.eval-page.evaluation-overview .overview-stat:nth-child(4)::after {
+  background-color: var(--kj-color-brand);
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns%3D'http://www.w3.org/2000/svg' viewBox%3D'0 0 1024 1024'%3E%3Cg fill%3D'%23000'%3E%3Cpath d%3D'M99.096774 346.83871c0-146.167742 67.055484-186.632258 171.602581-186.632258S444.449032 200.670968 444.449032 346.83871s-67.055484 188.779355-173.749677 188.779355S99.096774 496.309677 99.096774 346.83871z m575.091613-176.722581H776.258065a13.047742 13.047742 0 0 1 11.065806 20.149677L362.033548 847.938065a13.543226 13.543226 0 0 1-11.065806 5.945806h-100.583226a13.047742 13.047742 0 0 1-11.065806-20.149677l423.803871-657.672259a13.543226 13.543226 0 0 1 11.065806-5.945806zM316.11871 346.83871c0-80.763871-11.396129-99.096774-45.419355-99.096775s-44.428387 18.828387-44.428387 99.096775 11.396129 99.096774 44.428387 99.096774 45.419355-16.516129 45.419355-99.096774z m264.258064 328.010322c0-146.828387 67.055484-187.127742 171.602581-187.127742S924.903226 528.516129 924.903226 675.509677s-67.055484 188.283871-173.749678 188.283871-171.602581-39.473548-171.60258-188.283871z m218.178065 0c0-80.763871-12.552258-99.096774-46.575484-99.096774S706.890323 594.580645 706.890323 675.509677s11.230968 99.096774 44.263225 99.096775 46.575484-17.341935 46.575484-99.096775z'/%3E%3C/g%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns%3D'http://www.w3.org/2000/svg' viewBox%3D'0 0 1024 1024'%3E%3Cg fill%3D'%23000'%3E%3Cpath d%3D'M99.096774 346.83871c0-146.167742 67.055484-186.632258 171.602581-186.632258S444.449032 200.670968 444.449032 346.83871s-67.055484 188.779355-173.749677 188.779355S99.096774 496.309677 99.096774 346.83871z m575.091613-176.722581H776.258065a13.047742 13.047742 0 0 1 11.065806 20.149677L362.033548 847.938065a13.543226 13.543226 0 0 1-11.065806 5.945806h-100.583226a13.047742 13.047742 0 0 1-11.065806-20.149677l423.803871-657.672259a13.543226 13.543226 0 0 1 11.065806-5.945806zM316.11871 346.83871c0-80.763871-11.396129-99.096774-45.419355-99.096775s-44.428387 18.828387-44.428387 99.096775 11.396129 99.096774 44.428387 99.096774 45.419355-16.516129 45.419355-99.096774z m264.258064 328.010322c0-146.828387 67.055484-187.127742 171.602581-187.127742S924.903226 528.516129 924.903226 675.509677s-67.055484 188.283871-173.749678 188.283871-171.602581-39.473548-171.60258-188.283871z m218.178065 0c0-80.763871-12.552258-99.096774-46.575484-99.096774S706.890323 594.580645 706.890323 675.509677s11.230968 99.096774 44.263225 99.096775 46.575484-17.341935 46.575484-99.096775z'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+.eval-page.evaluation-overview .overview-stat:hover {
+  border-color: var(--kj-color-brand);
+  background: var(--kj-color-bg-soft);
+  box-shadow: var(--kj-shadow-none);
+  transform: none;
+}
+
+.eval-page.evaluation-overview .overview-stat-label {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--kj-color-text-secondary);
+  font-size: var(--kj-font-size-body);
+  font-weight: var(--kj-font-weight-regular);
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.eval-page.evaluation-overview .overview-stat-value {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-start;
+  gap: var(--kj-space-4);
+  margin: 0;
+}
+
+.eval-page.evaluation-overview .overview-stat-value strong {
+  color: var(--kj-color-text-primary);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 22px;
+  white-space: nowrap;
+}
+
+.eval-page.evaluation-overview .overview-stat-value > span {
+  color: var(--kj-color-text-annotation);
+  font-size: var(--kj-font-size-body);
+  font-weight: var(--kj-font-weight-regular);
+  line-height: var(--kj-line-height-body);
+}
+
+.eval-page.evaluation-overview .overview-stat.is-success .overview-stat-value strong,
+.eval-page.evaluation-overview .overview-stat.is-danger .overview-stat-value strong {
+  color: var(--kj-color-text-primary);
+}
+
+.eval-page.evaluation-overview .overview-stat-note {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--kj-color-text-annotation);
+  font-size: var(--kj-font-size-body);
+  font-weight: var(--kj-font-weight-regular);
+  line-height: var(--kj-line-height-body);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* =============================================================================
+   4. 趋势图面板（§7）
+      §7：两张等宽面板、列间距 16px；单面板高 290px、1px border、白底、直角、无投影；
+          面板头高 48px、左右内边距 16px、标题 12/18/600；
+          图表区占满剩余高度、内部左右内边距 16px、底部 12px。
+      图表内部（系列色 / 网格 / 图例 / 零值基线）属业务可视化人工区，本文件不碰。
+   ============================================================================= */
+.eval-page.evaluation-overview .overview-charts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--kj-space-16);
+  margin: 0 0 var(--kj-space-16);
+  padding: 0;
+  border: 0;
+}
+
+.eval-page.evaluation-overview .overview-chart-section {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: 290px;
+  padding: 0 0 var(--kj-space-12);
+  border: 1px solid var(--kj-color-border);
+  border-radius: var(--kj-radius-none);
+  background: var(--kj-color-surface);
+  box-shadow: var(--kj-shadow-none);
+}
+
+.eval-page.evaluation-overview .overview-chart-section > .overview-section-heading {
+  height: 48px;
+  min-height: 48px;
+  flex: 0 0 48px;
+  align-items: center;
+  margin: 0;
+  padding: 0 var(--kj-space-16);
+}
+
+.eval-page.evaluation-overview .overview-chart {
+  height: auto;
+  min-height: 0;
+  flex: 1;
+  margin: 0 var(--kj-space-16);
+  width: auto;
+}
+
+.eval-page.evaluation-overview .overview-chart-loading,
+.eval-page.evaluation-overview .overview-chart-empty {
+  min-height: 0;
+  flex: 1;
+  margin: 0 var(--kj-space-16);
+  padding: 0;
+  background: transparent;
+  color: var(--kj-color-text-annotation);
+  font-size: var(--kj-font-size-body);
+  line-height: var(--kj-line-height-body);
+}
+
+.eval-page.evaluation-overview .overview-chart-empty b {
+  color: var(--kj-color-text-secondary);
+  font-size: var(--kj-font-size-body);
+  font-weight: var(--kj-font-weight-regular);
+  line-height: var(--kj-line-height-body);
+}
+
+/* =============================================================================
+   5. 使用分析标题行（§8）
+      §8：分析标题行高 32px，其下到分析内容 16px。
+      模型 / 密钥分段控件、排序指标、320px 分布面板无业务数据，登记待整改。
+   ============================================================================= */
+/* 分析标题行 → 分析内容：contracts/monitor-overview.json:217 headerToContentGap = 16px。
+   本页标题行右侧没有控件（模型/密钥分段、排序指标在本页无业务数据），
+   不能再套 32px 行高控件行高度，否则标题文字被垂直居中撑出 8px 空高，
+   文字到表格实测变成 24px。这里按内容高度排，间距只由 margin-bottom 提供。 */
+.eval-page.evaluation-overview .overview-records > .overview-section-heading {
+  height: auto;
+  min-height: 0;
+  align-items: center;
+  margin: 0 0 var(--kj-space-16);
+}
+
+.eval-page.evaluation-overview .overview-heading-group {
+  gap: var(--kj-space-8);
+}
+
+.eval-page.evaluation-overview .overview-heading-group > span {
+  color: var(--kj-color-text-annotation);
+  font-size: var(--kj-font-size-body);
+  line-height: var(--kj-line-height-body);
+}
+
+.eval-page.evaluation-overview .overview-record-filter {
+  color: var(--kj-color-text-annotation);
+  font-size: var(--kj-font-size-body);
+  line-height: var(--kj-line-height-body);
+}
+
+.eval-page.evaluation-overview .overview-heading-group .link {
+  margin: 0;
+  color: var(--kj-color-brand);
+  font-size: var(--kj-font-size-body);
+  line-height: var(--kj-line-height-body);
+}
+
+.eval-page.evaluation-overview .overview-heading-group .link:hover {
+  color: var(--kj-color-brand-hover);
+  text-decoration: none;
+}
+
+/* =============================================================================
+   6. 概览内明细表（§9）
+      §9：表头 / 行高 44px；表头 12/500/text-primary on bg-soft；行 12/400/text-primary；
+          行分隔线 border、单元格左右内边距 16px；无固定操作列；
+          .monitor-table-scroll 类唯一横向滚动层（本页为 .table-scroll）；名称列普通文本。
+
+      外框归属（A1-C29 + 表格 §1）：原型无 .table-frame 节点，且本轮不插 DOM，
+      故由 .table-scroll 承担上/左/右/下四条 1px 边框，<table> 自身 0 边框；
+      分页承担左/右/下三条边框、顶部 0 —— 表格与分页连接处恒为一条 1px 线。
+   ============================================================================= */
+.eval-page.evaluation-overview .overview-records {
+  margin: 0;
+}
+
+.eval-page.evaluation-overview .overview-records .table-scroll {
+  border: 1px solid var(--kj-color-border);
+  border-radius: var(--kj-radius-none);
+  background: var(--kj-color-surface);
+}
+
+.eval-page.evaluation-overview .overview-records .table {
+  border: 0;
+  border-radius: var(--kj-radius-none);
+  background: var(--kj-color-surface);
+  color: var(--kj-color-text-primary);
+  font-size: var(--kj-font-size-body);
+  line-height: var(--kj-line-height-body);
+}
+
+.eval-page.evaluation-overview .overview-records .table th,
+.eval-page.evaluation-overview .overview-records .table td {
+  height: var(--kj-table-row-height);
+  padding: 0 var(--kj-table-cell-padding-inline);
+  color: var(--kj-color-text-primary);
+  font-size: var(--kj-font-size-body);
+  line-height: var(--kj-line-height-body);
+}
+
+.eval-page.evaluation-overview .overview-records .table th {
+  border-top: 0;
+  border-bottom: 0;
+  background: var(--kj-color-bg-soft);
+  color: var(--kj-color-text-primary);
+  font-weight: var(--kj-font-weight-medium);
+}
+
+/* 行分隔线由数据行的 border-top 提供；首行上边即表头分隔线；末行不画下边框（A1-C29） */
+.eval-page.evaluation-overview .overview-records .table td {
+  border-top: 1px solid var(--kj-color-border);
+  border-bottom: 0;
+  color: var(--kj-color-text-primary);
+  font-weight: var(--kj-font-weight-regular);
+}
+
+.eval-page.evaluation-overview .overview-records .table tbody tr:hover td {
+  background: var(--kj-color-bg-soft);
+}
+
+.eval-page.evaluation-overview .overview-records .table tbody tr.state-row:hover td,
+.eval-page.evaluation-overview .overview-records .table tbody tr:has(> .empty-cell):hover td {
+  background: transparent;
+}
+
+/* 名称 / ID 列：视觉为普通文本（§9），保留原 button 元素与下钻事件，不改行为 */
+.eval-page.evaluation-overview .overview-records .table .table-primary-link,
+.eval-page.evaluation-overview .overview-records .table td .link {
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--kj-color-text-primary);
+  font-size: var(--kj-font-size-body);
+  font-weight: var(--kj-font-weight-regular);
+  line-height: var(--kj-line-height-body);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.eval-page.evaluation-overview .overview-records .table .table-primary-link:hover,
+.eval-page.evaluation-overview .overview-records .table td .link:hover {
+  color: var(--kj-color-text-primary);
+  text-decoration: none;
+}
+
+/* 空态容器几何（图形与文案由结构整改补齐，本轮只对齐容器）
+   行高必须压过同页 .table td 的 height：空状态 §1.1 要求写成带表体前缀的选择器。 */
+.eval-page.evaluation-overview .overview-records .table tbody td.empty-cell {
+  height: 170px;
+  color: var(--kj-color-text-annotation);
+  font-size: var(--kj-font-size-body);
+  font-weight: var(--kj-font-weight-regular);
+  line-height: var(--kj-line-height-body);
+  text-align: center;
+  vertical-align: middle;
+}
+
+/* 状态 Tag（常规列表页 §8 / 表格与固定操作列 §1） */
+.eval-page.evaluation-overview .overview-records .table .status {
+  height: 22px;
+  margin: 0;
+  padding: 0 var(--kj-space-8);
+  border: 0;
+  border-radius: var(--kj-radius-none);
+  font-size: var(--kj-font-size-body);
+  font-weight: var(--kj-font-weight-regular);
+  line-height: var(--kj-line-height-body);
+}
+
+.eval-page.evaluation-overview .overview-records .table .status.success {
+  background: var(--kj-color-success-bg);
+  color: var(--kj-color-success);
+}
+
+.eval-page.evaluation-overview .overview-records .table .status.info {
+  background: var(--kj-color-info-bg);
+  color: var(--kj-color-info);
+}
+
+.eval-page.evaluation-overview .overview-records .table .status.fail {
+  background: var(--kj-color-danger-bg);
+  color: var(--kj-color-danger);
+}
+
+/* =============================================================================
+   7. 分页（§10）
+      §10：位于明细面板底部、与表格同属一个面板；高 64px、左右内边距 24px；连接处一条 1px 线；
+          页码 32×32；当前页品牌底白字；非当前页白底 + border-strong；禁用 border + disabled + soft。
+      上一页 / 下一页的 16px SVG 与 96px list-popover 属结构整改。
+   ============================================================================= */
+.eval-page.evaluation-overview .overview-records .table-pagination {
+  height: var(--kj-pagination-height);
+  min-height: var(--kj-pagination-height);
+  margin: 0;
+  padding: 0 var(--kj-pagination-padding-inline);
+  border: 1px solid var(--kj-color-border);
+  border-top: 0;
+  border-radius: var(--kj-radius-none);
+  background: var(--kj-color-surface);
+  box-shadow: var(--kj-shadow-none);
+  color: var(--kj-color-text-secondary);
+  font-size: var(--kj-font-size-body);
+  line-height: var(--kj-line-height-body);
+}
+
+.eval-page.evaluation-overview .overview-records .table-pagination-left {
+  color: var(--kj-color-text-annotation);
+  font-size: var(--kj-font-size-body);
+  line-height: var(--kj-line-height-body);
+}
+
+.eval-page.evaluation-overview .overview-records .table-pagination-left span {
+  color: var(--kj-color-text-annotation);
+  font-size: var(--kj-font-size-body);
+  line-height: var(--kj-line-height-body);
+}
+
+.eval-page.evaluation-overview .overview-records .table-pagination-right {
+  gap: var(--kj-space-8);
+}
+
+.eval-page.evaluation-overview .overview-records .page-size-select {
+  gap: var(--kj-space-8);
+  margin: 0;
+  color: var(--kj-color-text-secondary);
+  font-size: var(--kj-font-size-body);
+  line-height: var(--kj-line-height-body);
+}
+
+.eval-page.evaluation-overview .overview-records .page-size-select select {
+  width: 96px;
+  height: var(--kj-control-height);
+  padding: 0 var(--kj-input-select-padding-inline) !important;
+  border: 1px solid var(--kj-color-border-strong);
+  border-radius: var(--kj-radius-none);
+  background: var(--kj-color-surface);
+  box-shadow: var(--kj-shadow-none);
+  color: var(--kj-color-text-secondary);
+  font-size: var(--kj-font-size-body);
+  line-height: var(--kj-line-height-body);
+}
+
+.eval-page.evaluation-overview .overview-records .table-pagination .page-num,
+.eval-page.evaluation-overview .overview-records .table-pagination .page-arrow {
+  width: var(--kj-control-height);
+  height: var(--kj-control-height);
+  min-width: var(--kj-control-height);
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--kj-color-border-strong);
+  border-radius: var(--kj-radius-none);
+  background: var(--kj-color-surface);
+  box-shadow: var(--kj-shadow-none);
+  color: var(--kj-color-text-primary);
+  font-size: var(--kj-font-size-body);
+  line-height: var(--kj-line-height-body);
+}
+
+.eval-page.evaluation-overview .overview-records .table-pagination .page-num:hover:not(:disabled),
+.eval-page.evaluation-overview .overview-records .table-pagination .page-arrow:hover:not(:disabled) {
+  border-color: var(--kj-color-brand);
+  background: var(--kj-color-surface);
+  color: var(--kj-color-brand);
+}
+
+.eval-page.evaluation-overview .overview-records .table-pagination .page-num.active {
+  border-color: var(--kj-color-brand);
+  background: var(--kj-color-brand);
+  color: var(--kj-color-surface);
+}
+
+.eval-page.evaluation-overview .overview-records .table-pagination .page-arrow:disabled {
+  border-color: var(--kj-color-border);
+  background: var(--kj-color-bg-soft);
+  color: var(--kj-color-text-disabled);
+}
+
+/* 上/下一页箭头（监控概览 §10，行 157）：「使用 16 × 16px 线性箭头，颜色遵循页码按钮的文字色」。
+   DOM 不动：ui.js 生成的字符 < / > 保留，靠 font-size:0 隐去字形，用 mask 画 16px 线性箭头；
+   currentColor 着色 → Hover 转品牌色、Disabled 转 text-disabled，与页码按钮文字色始终一致。
+   几何与参考实现同一路径（viewBox 24，M15 18l-6-6 6-6 / M9 18l6-6-6-6，stroke 1.8，round）。 */
+.eval-page.evaluation-overview .overview-records .table-pagination .page-arrow {
+  position: relative;
+  font-size: 0;
+  line-height: 0;
+}
+
+/* 绝对定位 + inset:0 + margin:auto 居中：按钮内还残留 < / > 文本节点，
+   用 grid/flex 居中会被它挤偏（实测偏上 4px）。绝对定位与文本节点无关。 */
+/* 每页条数触发器：2026-11-04 起由 scripts/shared/list-enhance.js 统一生成
+   .page-size__trigger（list-standard.css 的样式只作用于列表页 :has(.eval-table)，
+   概览页不命中，故此处补同一份规格；§10:158 触发器宽 96、高 32、直角、border-strong）。 */
+.eval-page.evaluation-overview .overview-records .page-size__trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--kj-space-8);
+  width: 96px;
+  height: var(--kj-control-height);
+  padding: 0 var(--kj-input-select-padding-inline);
+  border: 1px solid var(--kj-color-border-strong);
+  border-radius: var(--kj-radius-none);
+  background: var(--kj-color-surface);
+  box-shadow: var(--kj-shadow-none);
+  color: var(--kj-color-text-secondary);
+  font-size: var(--kj-font-size-body);
+  font-weight: var(--kj-font-weight-regular);
+  line-height: var(--kj-line-height-body);
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.eval-page.evaluation-overview .overview-records .page-size__trigger:hover,
+.eval-page.evaluation-overview .overview-records .page-size__trigger[aria-expanded="true"] {
+  border-color: var(--kj-color-brand);
+  color: var(--kj-color-brand);
+}
+
+.eval-page.evaluation-overview .overview-records .page-size__trigger:focus-visible {
+  border-color: var(--kj-color-brand);
+  outline: 2px solid var(--kj-color-focus-halo);
+  outline-offset: -1px;
+  box-shadow: var(--kj-shadow-none);
+}
+
+.eval-page.evaluation-overview .overview-records .page-size__trigger .trigger-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 7px CSS 三角，annotation 色，不随状态变色（按钮与表单控件 §2:34） */
+.eval-page.evaluation-overview .overview-records .page-size__arrow {
+  display: block;
+  flex: 0 0 var(--kj-select-arrow-size);
+  width: var(--kj-select-arrow-size);
+  height: var(--kj-select-arrow-size);
+  margin-right: 2px;
+  border-right: 1.5px solid var(--kj-color-text-annotation);
+  border-bottom: 1.5px solid var(--kj-color-text-annotation);
+  transform: rotate(45deg) translateY(-2px);
+}
+
+/* 分页箭头改用内联 SVG 后的图形属性（2026-11-04 起 scripts/core/ui.js 直接输出 <svg>）。
+   必须显式声明 fill:none + stroke:currentColor，否则浏览器默认 fill:black 会把
+   开放式箭头路径填成实心三角（实测 fill=rgb(0,0,0)、stroke=none）。
+   规格与常规列表页 list-standard.css:996-1003 逐字一致，颜色随 currentColor，
+   Hover / 禁用态自动跟随页码按钮文字色（§10:157）。 */
+.eval-page.evaluation-overview .overview-records .table-pagination .page-arrow svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* 仅在分页箭头没有内联 SVG 时启用 CSS mask 图标。
+   2026-11-04 起 scripts/core/ui.js 直接输出 16px 线性 SVG，
+   此时必须隐藏本层的 mask，否则两个箭头会叠加成实心三角 + 线条双图形。 */
+.eval-page.evaluation-overview .overview-records .table-pagination .page-arrow:not(:has(svg))::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 16px;
+  height: 16px;
+  background-color: currentColor;
+}
+
+/* 有内联 SVG 时彻底关闭本层伪元素：display:none + 清空 mask，
+   否则残留的 mask-image 仍会画出实心图形，与 SVG 箭头叠加。 */
+.eval-page.evaluation-overview .overview-records .table-pagination .page-arrow:has(svg)::before {
+  display: none;
+  content: none;
+  -webkit-mask-image: none;
+  mask-image: none;
+  background-color: transparent;
+}
+
+.eval-page.evaluation-overview .overview-records .table-pagination .page-arrow:first-of-type:not(:has(svg))::before {
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 18l-6-6 6-6'/%3E%3C/svg%3E") center / 16px 16px no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 18l-6-6 6-6'/%3E%3C/svg%3E") center / 16px 16px no-repeat;
+}
+
+.eval-page.evaluation-overview .overview-records .table-pagination .page-arrow:last-of-type:not(:has(svg))::before {
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 18l6-6-6-6'/%3E%3C/svg%3E") center / 16px 16px no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 18l6-6-6-6'/%3E%3C/svg%3E") center / 16px 16px no-repeat;
+}
+
+.eval-page.evaluation-overview .overview-records .table-pagination .page-size-fixed {
+  color: var(--kj-color-text-secondary);
+  font-size: var(--kj-font-size-body);
+  line-height: var(--kj-line-height-body);
+}
+
+/* =============================================================================
+   8. 状态（§11）
+      Focus-visible：2px focus halo + 品牌色边框；不得移除键盘焦点；无投影。
+      本节点的「环」由下面的逐类规则给出；通用这条只覆盖按钮 / 指标卡 / 链接文字按钮
+      等无自带边框冲突的控件，避免与 .page-num / select 的更高特异性规则打架。
+   ============================================================================= */
+.eval-page.evaluation-overview :is(button, a, input, select, [tabindex]):focus-visible {
+  outline: 2px solid var(--kj-color-focus-halo);
+  outline-offset: 0;
+  border-color: var(--kj-color-brand);
+  box-shadow: var(--kj-shadow-none);
+}
+
+/* 8.1 每页条数原生 select（分页 §2；Q4 裁决口径同知识库 index.scss:1452-1456）
+   原型 styles.css:5752-5758 给 `.eval-page select:focus` 上了非 Token 边框与投影，
+   必须用更高特异性 + !important 压回。 */
+.eval-page.evaluation-overview .overview-records .page-size-select select:focus {
+  border-color: var(--kj-color-brand) !important;
+  box-shadow: var(--kj-shadow-none) !important;
+  outline: 0;
+}
+
+.eval-page.evaluation-overview .overview-records .page-size-select select:focus-visible {
+  border-color: var(--kj-color-brand) !important;
+  outline: 2px solid var(--kj-color-focus-halo) !important;
+  outline-offset: -1px;
+  box-shadow: var(--kj-shadow-none) !important;
+}
+
+/* 8.2 分页页码 / 上一页 / 下一页：焦点边框转品牌色（§10:169「Focus-visible：2px focus halo + 品牌色边框」）
+   本层基础规则 `.overview-records .table-pagination .page-num` 特异性高于上面的通用 :focus-visible，
+   所以必须在这里单独覆盖，否则焦点环有了、边框却停在 border-strong。 */
+.eval-page.evaluation-overview .overview-records .table-pagination .page-num:focus-visible,
+.eval-page.evaluation-overview .overview-records .table-pagination .page-arrow:focus-visible {
+  border-color: var(--kj-color-brand) !important;
+  outline: 2px solid var(--kj-color-focus-halo) !important;
+  outline-offset: -1px;
+  box-shadow: var(--kj-shadow-none) !important;
+}
+
+/* 8.3 名称 / ID 列文字按钮：恢复被原型压掉的键盘焦点
+   原型 styles.css:6557-6566 用 `.eval-page .table-primary-link:focus-visible { outline: none }`
+   （特异性 0,5,0）移除了焦点；基础交互规则 §4 禁止「outline:none 后不提供替代焦点」。
+   口径与已验收列表层 list-standard.css:748-752 一致：outline 2px halo、offset 0、不加边框。 */
+.eval-page.evaluation-overview .overview-records .table .table-primary-link:focus-visible,
+.eval-page.evaluation-overview .overview-records .table td .link:focus-visible {
+  color: var(--kj-color-text-primary);
+  outline: 2px solid var(--kj-color-focus-halo) !important;
+  outline-offset: 0;
+  box-shadow: var(--kj-shadow-none) !important;
+  text-decoration: none;
+}
+
+/* =============================================================================
+   9. 禁止项对齐（§12）
+      §12：禁止 11px / 13px；禁止非 Token 色；禁止按钮 / 输入 / 下拉 / 面板 / 指标卡
+            使用投影、缩放、滤镜或 Hover 位移；禁止 border-left 分区竖线。
+   ============================================================================= */
+.eval-page.evaluation-overview .overview-chart-empty,
+.eval-page.evaluation-overview .overview-chart-loading,
+.eval-page.evaluation-overview .overview-records .table td,
+.eval-page.evaluation-overview .overview-records .table th {
+  text-shadow: none;
+}
+
+/* =============================================================================
+   F-B16 图表区顶部补 16px 内边距
+   《监控概览》§7「图表区占满剩余高度，内部左右内边距 16px、底部 12px」；
+   实测左右 16 ✓、底部 12 ✓、顶部 0 ✗（图表紧贴面板头下沿）。
+   ============================================================================= */
+.eval-page.evaluation-overview .overview-chart {
+  padding-top: var(--kj-space-16);
+  box-sizing: border-box;
+}
+
+/* =============================================================================
+   F-B17 明细表去掉硬编码 min-width，恢复最后一列右内边距
+   原型 styles/overview.css:33 `.overview-records-table { min-width: 1227px }`
+   在 1208px 内容区强制溢出，导致最右「耗时」列贴边、右内边距被裁 20px。
+   规范要求：表格单元格左右内边距 16px；页面根禁止横向滚动（已满足）。
+   ============================================================================= */
+.eval-page.evaluation-overview .overview-records .table.overview-records-table {
+  min-width: 0 !important;
+  width: 100% !important;
+  /* 合同 monitor-overview.json 要求 table-layout: auto（此前偏差 D13/N11）。
+     auto 让各列按内容自适应并整体收进 1208 内容区，
+     同时解决「最后一列右内边距被裁 20px」。 */
+  table-layout: auto;
+}
+
+/* 业务 colgroup 写死 8 列共 1227px（overview.js），超出内容区 19px。
+   auto 布局下交还列宽给内容，避免固定像素撑破容器。 */
+.eval-page.evaluation-overview .overview-records .table.overview-records-table col {
+  width: auto !important;
+}
+
+/* =============================================================================
+   12. 筛选控件：快捷范围分段控件 / 自定义 Select 触发器 / 每页条数触发器
+       依据（S1 原文）：
+       - 监控概览 §5.1:81-86「使用分段切换控件，不是 Tabs…控件高 32px；每项最小宽 72px、
+         横向内边距 12px…各项以 1px 边框首尾相接，相邻项左移 -1px…选中：品牌色文字与边框、白底」
+       - 按钮与表单控件 §2:34「7px × 7px CSS 三角（border-right / border-bottom 1.5px solid
+         currentColor，旋转 45deg），颜色固定 annotation，箭头右缘距右边框 10px
+         （padding-right: 8px + margin-right: 2px）…不使用字符三角形、图标库或第二套 SVG 箭头」
+       - A1-C30:408「筛选行内的关键词输入框与筛选下拉框统一 160px，原 180px 作废」
+       - 分页与列表浮层 §2:18-22「每页条数触发器宽 96px、高 Control Height…Hover 与展开态
+         使用品牌色边框与品牌色文字；触发器下拉箭头恒为 annotation，不随状态变化」
+   DOM 由 scripts/shared/overview-enhance.js 生成；原生 <select> 保留为取值与事件源。
+   ============================================================================= */
+
+/* 12.1 原生 select 只作取值源：视觉隐藏但保持键盘可聚焦（不改 value / onchange 链路） */
+.eval-page.evaluation-overview .overview-native-hidden {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  opacity: 0;
+  overflow: hidden !important;
+  clip: rect(0 0 0 0) !important;
+  white-space: nowrap !important;
+  pointer-events: none;
+}
+
+/* 12.2 分段控件（§5.1） */
+.eval-page.evaluation-overview .overview-segmented {
+  display: inline-flex;
+  align-items: stretch;
+  height: var(--kj-control-height);
+}
+
+.eval-page.evaluation-overview .overview-segmented__item {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 72px;
+  height: var(--kj-control-height);
+  margin: 0 0 0 -1px;
+  padding: 0 var(--kj-space-12);
+  border: 1px solid var(--kj-color-border-strong);
+  border-radius: var(--kj-radius-none);
+  background: var(--kj-color-surface);
+  box-shadow: var(--kj-shadow-none);
+  color: var(--kj-color-text-secondary);
+  font-size: var(--kj-font-size-body);
+  font-weight: var(--kj-font-weight-regular);
+  line-height: var(--kj-line-height-body);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.eval-page.evaluation-overview .overview-segmented__item:first-child {
+  margin-left: 0;
+}
+
+.eval-page.evaluation-overview .overview-segmented__item:hover {
+  position: relative;
+  z-index: 1;
+  border-color: var(--kj-color-brand);
+  color: var(--kj-color-brand);
+}
+
+.eval-page.evaluation-overview .overview-segmented__item[aria-pressed="true"] {
+  position: relative;
+  z-index: 2;
+  border-color: var(--kj-color-brand);
+  background: var(--kj-color-surface);
+  color: var(--kj-color-brand);
+}
+
+.eval-page.evaluation-overview .overview-segmented__item:focus-visible {
+  position: relative;
+  z-index: 3;
+  border-color: var(--kj-color-brand);
+  outline: 2px solid var(--kj-color-focus-halo);
+  outline-offset: -1px;
+  box-shadow: var(--kj-shadow-none);
+}
+
+/* 12.3 自定义 Select 触发器（按钮与表单控件 §2 + A1-C30 宽 160） */
+.eval-page.evaluation-overview .overview-select {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 var(--kj-list-filter-control-width);
+  min-width: 0;
+}
+
+/* 值段四边边框（左边框即唯一分隔线），与 Label 段无缝相接 */
+.eval-page.evaluation-overview .overview-select__trigger {
+  border-left-color: var(--kj-color-border-strong);
+}
+
+.eval-page.evaluation-overview .overview-select__trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--kj-space-8);
+  width: var(--kj-list-filter-control-width);
+  height: var(--kj-control-height);
+  padding: 0 var(--kj-input-select-padding-inline);
+  border: 1px solid var(--kj-color-border-strong);
+  border-radius: var(--kj-radius-none);
+  background: var(--kj-color-surface);
+  box-shadow: var(--kj-shadow-none);
+  color: var(--kj-color-text-secondary);
+  font-size: var(--kj-font-size-body);
+  font-weight: var(--kj-font-weight-regular);
+  line-height: var(--kj-line-height-body);
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.eval-page.evaluation-overview .overview-select__trigger:hover,
+.eval-page.evaluation-overview .overview-select__trigger[aria-expanded="true"] {
+  border-color: var(--kj-color-brand);
+  color: var(--kj-color-brand);
+}
+
+.eval-page.evaluation-overview .overview-select__trigger:focus-visible {
+  border-color: var(--kj-color-brand);
+  outline: 2px solid var(--kj-color-focus-halo);
+  outline-offset: -1px;
+  box-shadow: var(--kj-shadow-none);
+}
+
+.eval-page.evaluation-overview .overview-select__value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 7px CSS 三角：border-right / border-bottom 1.5px、旋转 45deg、annotation 色不随状态变。
+   右缘距右边框 10px = padding-right 8px + margin-right 2px。
+   画在 ::after 上（伪元素），不对宿主元素加 transform / 圆角。 */
+.eval-page.evaluation-overview .overview-select__trigger::after,
+.eval-page.evaluation-overview .overview-page-size__chevron::after {
+  content: "";
+  display: block;
+  flex: 0 0 var(--kj-select-arrow-size);
+  width: var(--kj-select-arrow-size);
+  height: var(--kj-select-arrow-size);
+  margin-right: 2px;
+  border-right: 1.5px solid var(--kj-color-text-annotation);
+  border-bottom: 1.5px solid var(--kj-color-text-annotation);
+  transform: rotate(45deg) translateY(-2px);
+}
+
+/* 12.4 每页条数：select 保持 96 × 32 可见（分页 §2），外观由本层接管 */
+.eval-page.evaluation-overview .overview-page-size {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.eval-page.evaluation-overview .overview-page-size select {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 96px;
+  height: var(--kj-control-height);
+  padding: 0 var(--kj-input-select-padding-inline) !important;
+  padding-right: calc(var(--kj-input-select-padding-inline) + var(--kj-select-arrow-size) + 2px) !important;
+  border: 1px solid var(--kj-color-border-strong);
+  border-radius: var(--kj-radius-none);
+  background: var(--kj-color-surface);
+  box-shadow: var(--kj-shadow-none);
+  color: var(--kj-color-text-secondary);
+  font-size: var(--kj-font-size-body);
+  line-height: var(--kj-line-height-body);
+  cursor: pointer;
+}
+
+.eval-page.evaluation-overview .overview-page-size:hover select,
+.eval-page.evaluation-overview .overview-page-size select[aria-expanded="true"],
+.eval-page.evaluation-overview .overview-page-size.is-open select {
+  border-color: var(--kj-color-brand);
+  color: var(--kj-color-brand);
+}
+
+.eval-page.evaluation-overview .overview-page-size__chevron {
+  position: absolute;
+  top: 50%;
+  right: calc(var(--kj-space-8) + 2px);
+  display: flex;
+  align-items: center;
+  width: var(--kj-select-arrow-size);
+  height: var(--kj-select-arrow-size);
+  margin-top: calc(var(--kj-select-arrow-size) / -2);
+  pointer-events: none;
+}
+
+.eval-page.evaluation-overview .overview-page-size__chevron::after {
+  margin-right: 0;
+}
+
+.eval-page.evaluation-overview .overview-page-size select:focus-visible {
+  border-color: var(--kj-color-brand);
+  outline: 2px solid var(--kj-color-focus-halo);
+  outline-offset: -1px;
+  box-shadow: var(--kj-shadow-none);
+}
+
+/* 12.5 键盘焦点转交：原生 select 被视觉隐藏后仍在 Tab 序内（不得 tabindex=-1 移出），
+       其 :focus-visible 时把焦点环画在对应的可见控件上，保证「键盘焦点必须可见」
+       （基础交互规则 §4；本页 check.css.js N18 亦要求不得把控件移出 Tab 序）。 */
+.eval-page.evaluation-overview .overview-filter > label:has(select.overview-range-select:focus-visible) .overview-segmented__item[aria-pressed="true"] {
+  outline: 2px solid var(--kj-color-focus-halo);
+  outline-offset: -1px;
+}
+
+.eval-page.evaluation-overview .overview-filter > label:has(select.overview-native-hidden:focus-visible) .overview-select__trigger {
+  border-color: var(--kj-color-brand);
+  outline: 2px solid var(--kj-color-focus-halo);
+  outline-offset: -1px;
+  box-shadow: var(--kj-shadow-none);
+}
+
+/* =============================================================================
+   13. 趋势面板头右侧聚合说明（监控概览 §7:119）
+       「右侧聚合说明 `12px / 18px / 400 / --kj-color-text-annotation`」
+       参考实现：<span class="chart-panel__meta">按小时聚合</span>，60px 宽、12px、annotation。
+       文案由 scripts/shared/overview-enhance.js 从业务模型 granularity 取值，不伪造数据。
+   ============================================================================= */
+.eval-page.evaluation-overview .overview-panel-meta {
+  flex: 0 0 auto;
+  color: var(--kj-color-text-annotation);
+  font-size: var(--kj-font-size-body);
+  font-weight: var(--kj-font-weight-regular);
+  line-height: var(--kj-line-height-body);
+  white-space: nowrap;
+}
+
+/* 面板头两端对齐：标题在左、聚合说明在右（参考实现 justify-content: space-between） */
+.eval-page.evaluation-overview .overview-chart-section > .overview-section-heading {
+  justify-content: space-between;
+  gap: var(--kj-space-16);
+}
+
+/* =============================================================================
+   14. 整体概览 → 两块可视化（2026-11-04 用户指定）
+       左块「已结束运行构成」= 三条横条；右块「执行成功率」= 圆环左 + 说明右。
+       DOM 由 scripts/shared/overview-enhance.js 从原 4 张卡重建，数值与 onclick 原样沿用。
+       注：本块取代原 §6「单行 8 列指标卡」形态 —— 模板级变更，已登记为已批准例外。
+   ============================================================================= */
+.eval-page.evaluation-overview .overview-statistics.overview-viz {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 400px;
+  /* 同级面板间距与趋势图面板（§7:118 列间距 16px）保持一致 —— 原 8px 是沿用旧指标卡网格值 */
+  gap: var(--kj-space-16);
+  align-items: stretch;
+  margin: 0 0 var(--kj-space-16);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: var(--kj-shadow-none);
+}
+
+.eval-page.evaluation-overview .overview-viz__panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--kj-color-border);
+  border-radius: var(--kj-radius-none);
+  background: var(--kj-color-surface);
+  box-shadow: var(--kj-shadow-none);
+}
+
+/* 面板头不画下横线（2026-11-04 用户要求）。
+   与 §7 趋势图面板头（.chart-panel__header 无 border-bottom）保持一致；
+   §8:138「面板头高 44px」只约束高度与排版，未要求下边框。 */
+.eval-page.evaluation-overview .overview-viz__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--kj-space-16);
+  height: 44px;
+  flex: 0 0 44px;
+  padding: 0 var(--kj-space-16);
+  border-bottom: 0;
+}
+
+.eval-page.evaluation-overview .overview-viz__title {
+  display: flex;
+  align-items: center;
+  gap: var(--kj-space-8);
+  margin: 0;
+  color: var(--kj-color-text-primary);
+  font-size: var(--kj-font-size-body);
+  font-weight: var(--kj-font-weight-semibold);
+  line-height: var(--kj-line-height-body);
+}
+
+.eval-page.evaluation-overview .overview-viz__title::before {
+  display: block;
+  width: 2px;
+  height: 12px;
+  flex: 0 0 2px;
+  background: var(--kj-color-brand);
+  content: "";
+}
+
+.eval-page.evaluation-overview .overview-viz__meta {
+  color: var(--kj-color-text-annotation);
+  font-size: var(--kj-font-size-body);
+  line-height: var(--kj-line-height-body);
+  white-space: nowrap;
+}
+
+/* 面板 body：内容自顶部开始（与 §8 参考实现一致），左右两块内容起点严格对齐；
+   竖向节奏统一 16px。 */
+.eval-page.evaluation-overview .overview-viz__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: var(--kj-space-16);
+  min-height: 0;
+  padding: var(--kj-space-16);
+}
+
+/* ---- 三条横条 ---- */
+.eval-page.evaluation-overview .overview-bars {
+  display: flex;
+  flex-direction: column;
+  gap: var(--kj-space-12);
+}
+
+.eval-page.evaluation-overview .overview-bar-row {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) 104px;
+  align-items: center;
+  gap: var(--kj-space-12);
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.eval-page.evaluation-overview button.overview-bar-row {
+  cursor: pointer;
+}
+
+.eval-page.evaluation-overview button.overview-bar-row:hover .overview-bar-row__label,
+.eval-page.evaluation-overview button.overview-bar-row:hover .overview-bar-row__value b {
+  color: var(--kj-color-brand);
+}
+
+.eval-page.evaluation-overview button.overview-bar-row:focus-visible {
+  outline: 2px solid var(--kj-color-focus-halo);
+  outline-offset: 2px;
+}
+
+.eval-page.evaluation-overview .overview-bar-row__label {
+  color: var(--kj-color-text-secondary);
+  font-size: var(--kj-font-size-body);
+  line-height: var(--kj-line-height-body);
+  white-space: nowrap;
+}
+
+.eval-page.evaluation-overview .overview-bar-row__track {
+  display: flex;
+  height: 10px;
+  min-width: 0;
+  background: var(--kj-color-bg-soft);
+}
+
+.eval-page.evaluation-overview .overview-bar-row__track > i {
+  display: block;
+  height: 100%;
+}
+
+.eval-page.evaluation-overview .overview-bar-row__track > i.is-success {
+  background: var(--kj-color-success);
+}
+
+.eval-page.evaluation-overview .overview-bar-row__track > i.is-danger {
+  background: var(--kj-color-danger);
+}
+
+.eval-page.evaluation-overview .overview-bar-row__value {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: var(--kj-space-4);
+  white-space: nowrap;
+}
+
+.eval-page.evaluation-overview .overview-bar-row__value b {
+  color: var(--kj-color-text-primary);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 22px;
+  font-variant-numeric: tabular-nums;
+}
+
+.eval-page.evaluation-overview .overview-bar-row__value em {
+  color: var(--kj-color-text-annotation);
+  font-size: var(--kj-font-size-body);
+  font-style: normal;
+  line-height: var(--kj-line-height-body);
+}
+
+/* ---- 脚注 ---- */
+/* 不画分割线、不再叠加 padding-top：与上方横条组之间只保留 body 的 16px 间距，
+   避免「12px 间距 + 12px 内边距」叠成 24px 的不规范节奏（2026-11-04）。 */
+.eval-page.evaluation-overview .overview-viz__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--kj-space-16);
+  padding-top: 0;
+  border-top: 0;
+  color: var(--kj-color-text-annotation);
+  font-size: var(--kj-font-size-body);
+  line-height: var(--kj-line-height-body);
+}
+
+.eval-page.evaluation-overview .overview-viz__footlink {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--kj-color-text-annotation);
+  font: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.eval-page.evaluation-overview .overview-viz__footlink:hover {
+  color: var(--kj-color-brand);
+}
+
+.eval-page.evaluation-overview .overview-viz__footlink:focus-visible {
+  outline: 2px solid var(--kj-color-focus-halo);
+  outline-offset: 2px;
+}
+
+/* ---- 圆环 + 说明：左右排版 ---- */
+/* 圆环 + 说明作为整体水平居中（2026-11-04 用户要求：左右边距一致）。
+   用手动左右留白之外的方式：justify-content: center 让整组居中，
+   面板 body 的 16px 内边距在两侧相等，因此整组到两边的距离天然一致。 */
+.eval-page.evaluation-overview .overview-ring-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  min-width: 0;
+}
+
+.eval-page.evaluation-overview .overview-ring {
+  position: relative;
+  flex: 0 0 auto;
+  width: 140px;
+  height: 140px;
+}
+
+.eval-page.evaluation-overview .overview-ring svg {
+  display: block;
+  transform: rotate(-90deg);
+}
+
+.eval-page.evaluation-overview .overview-ring__center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  pointer-events: none;
+}
+
+.eval-page.evaluation-overview .overview-ring__center b {
+  color: var(--kj-color-text-primary);
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 30px;
+  font-variant-numeric: tabular-nums;
+}
+
+.eval-page.evaluation-overview .overview-ring__center i {
+  color: var(--kj-color-text-annotation);
+  font-size: var(--kj-font-size-body);
+  font-style: normal;
+  line-height: 16px;
+}
+
+.eval-page.evaluation-overview .overview-ring-desc {
+  display: flex;
+  flex-direction: column;
+  gap: var(--kj-space-4);
+  min-width: 0;
+}
+
+.eval-page.evaluation-overview .overview-ring-desc__total {
+  color: var(--kj-color-text-annotation);
+  font-size: var(--kj-font-size-body);
+  line-height: var(--kj-line-height-body);
+  white-space: nowrap;
+}
+
+.eval-page.evaluation-overview .overview-ring-desc__caption {
+  color: var(--kj-color-text-secondary);
+  font-size: var(--kj-font-size-body);
+  font-weight: var(--kj-font-weight-regular);
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.eval-page.evaluation-overview .overview-ring-desc__item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--kj-space-4);
+  color: var(--kj-color-text-annotation);
+  font-size: var(--kj-font-size-body);
+  line-height: var(--kj-line-height-body);
+  white-space: nowrap;
+}
+
+.eval-page.evaluation-overview .overview-ring-desc__item b {
+  color: var(--kj-color-text-primary);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.eval-page.evaluation-overview .overview-dot {
+  display: block;
+  width: 6px;
+  height: 6px;
+  flex: 0 0 6px;
+  border-radius: 50%;
+}
+
+.eval-page.evaluation-overview .overview-dot.is-success {
+  background: var(--kj-color-success);
+}
+
+.eval-page.evaluation-overview .overview-dot.is-danger {
+  background: var(--kj-color-danger);
+}
+
+/* =============================================================================
+   L-B25（2026-11-04）补齐缺失的分页 Token
+   概览层此前未定义 --kj-pagination-control-gap，导致 .table-pagination-jump 的
+   `gap: var(--kj-pagination-control-gap)` 失效、回落到 normal，控件间距变 0。
+   值取 01-设计令牌/tokens.css:88。
+   ============================================================================= */
+.eval-page.evaluation-overview {
+  --kj-pagination-control-gap: 8px;
+}
+
+/* ==========================================================================
+   L-B25（2026-11-04）分页结构统一后的样式（概览页）
+   本层自己提供，不依赖 list 层。
+   ========================================================================== */
+/* 每页条数触发器：宽 96px（分页与列表浮层 §2）。
+   不限列表作用域 —— 四层分页结构已统一，概览 / 表单 / 详情页同样命中。 */
+.eval-page.evaluation-overview .table-pagination .page-size-select {
+  display: inline-flex !important;
+  flex: 0 0 96px;
+  width: 96px;
+  min-width: 96px;
+  height: var(--kj-control-height);
+  align-items: center;
+}
+
+.eval-page.evaluation-overview .table-pagination .page-size-select .page-size__trigger {
+  width: 96px;
+  min-width: 96px;
+  padding: 0 var(--kj-input-select-padding-inline);
+}
+
+/* 跳页：前往 [input 40px] 页，控件间距 8px */
+/* 注意：本选择器加上 :has(.query-search-box) 后，概览页/表单页的跳页不会被命中，
+   故跳页样式改为不依赖列表页作用域，直接挂在 .table-pagination 下。 */
+.eval-page.evaluation-overview .table-pagination .table-pagination-jump {
+  display: inline-flex !important;
+  align-items: center;
+  /* 原型与各层可能给子元素 gap 归零，分页 §1 要求控件间距 8px，此处强制 */
+  gap: var(--kj-pagination-control-gap) !important;
+  height: var(--kj-control-height);
+  color: var(--kj-color-text-secondary);
+  font-size: var(--kj-font-size-body);
+  line-height: var(--kj-line-height-body);
+  white-space: nowrap;
+}
+
+/* 特异性说明：原型 styles.css:6189 的规则是
+     .eval-page input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), …
+     { padding-left: calc(10px + .2em) !important }
+   带 3 个 :not()，特异性 0,4,1。这里必须给出同等或更高特异性 + !important 才能压回 8px。 */
+.eval-page .table-pagination .table-pagination-jump input.table-pagination-jump__input,
+.eval-page .table-pagination .table-pagination-jump input:not([type="checkbox"]):not([type="radio"]):not([type="file"]) {
+  width: 40px !important;
+  min-width: 40px;
+  height: var(--kj-control-height);
+  /* 四个方向都要显式声明：number 输入框的浏览器默认上下 padding 是 1px，
+     会被表单页 §5「不得小于 8px」判定为违规。高度已由 height 固定，垂直居中不受影响。 */
+  padding: 0 var(--kj-input-select-padding-inline) !important;
+  border: 1px solid var(--kj-color-border-strong);
+  border-radius: var(--kj-radius-none);
+  background: var(--kj-color-surface);
+  color: var(--kj-color-text-primary);
+  font-size: var(--kj-font-size-body);
+  line-height: var(--kj-line-height-body);
+  text-align: center;
+  outline: none;
+  box-shadow: none;
+}
+
+/* 跳页输入框 Focus：品牌边框 + Focus Halo，不产生位移（§3） */
+/* 跳页 Focus：品牌边框 + Focus Halo（分页与列表浮层 §3）。
+   原型 styles.css:5754-5758：
+     .eval-page input:not([type=checkbox]):not([type=radio]):focus { border-color:#5b8ff9 !important;
+       box-shadow: 0 0 0 3px rgba(91,143,249,.12) !important }
+   特异性 0,4,1 + !important。这里必须同特异性或更高 + !important 才能压回 Token。 */
+.eval-page.eval-page .table-pagination .table-pagination-jump input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):focus {
+  border-color: var(--kj-color-brand) !important;
+  outline: 2px solid var(--kj-color-focus-halo) !important;
+  outline-offset: 0;
+  box-shadow: none !important;
+  color: var(--kj-color-text-primary) !important;
+  transition: border-color 0.15s;
+}
+
+/* 非聚焦态：无投影。
+   ⚠ 这里**不能**写 `border` 简写 —— 简写会把 border-color 一起重置，
+      从而在后出现的规则里覆盖掉 :focus 的 border-color 设置（本次踩过的坑）。
+      只写宽度与样式，颜色交给 :focus 规则单独控制。 */
+.eval-page.eval-page .table-pagination .table-pagination-jump input:not([type="checkbox"]):not([type="radio"]):not([type="file"]) {
+  border-width: 1px;
+  border-style: solid;
+  border-color: var(--kj-color-border-strong);
+  box-shadow: none;
+  color: var(--kj-color-text-primary);
+}
+
+/* 去掉数字输入的浏览器原生上下箭头，保持纯矩形控件 */
+.eval-page.evaluation-overview .table-pagination .table-pagination-jump input::-webkit-outer-spin-button,
+.eval-page.evaluation-overview .table-pagination .table-pagination-jump input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+/* =============================================================================
+   15. 自定义日期面板（§5.2:93 / §5.2:94 / 表单抽屉.md:635）
+       §5.2:93「日期选择器浮层属于业务表单控件，使用已登记下拉浮层视觉；
+                不得保留浏览器原生 select 或 Element Plus 默认蓝色弹层。」
+       §5.2:94「不在页面内自绘第二个日期面板。」→ 全页只有这一个面板。
+       容器完全复用本页 §12 已登记的下拉浮层视觉（1px border / 直角 / shadow-popover /
+       距触发器 4px），不另起一套浮层参数。
+   ============================================================================= */
+
+/* 隐藏浏览器原生日历触发点：原生浮层不可控、且规范禁止保留。 */
+.eval-page.evaluation-overview .overview-date-range input[type="date"]::-webkit-calendar-picker-indicator {
+  display: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.eval-page.evaluation-overview .overview-date-range input[type="date"]::-webkit-inner-spin-button,
+.eval-page.evaluation-overview .overview-date-range input[type="date"]::-webkit-clear-button {
+  display: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+/* 点击开面板时不做文本选中（否则日期会被蓝底高亮，与选中态混淆）。
+   Chrome 对 input[type=date] 的内部子字段另有一套原生选中高亮，
+   user-select:none 挡不住，需同时清掉 ::selection 并禁止双击进入子字段编辑。 */
+.eval-page.evaluation-overview .overview-date-range input[type="date"] {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.eval-page.evaluation-overview .overview-date-range input[type="date"]::selection,
+.eval-page.evaluation-overview .overview-date-range input[type="date"]::-moz-selection {
+  background: transparent;
+  color: var(--kj-color-text-primary);
+}
+
+/* 日期文本 12/18/400；不可手输，点击即开面板 */
+.eval-page.evaluation-overview .overview-date-range input[type="date"] {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--kj-color-text-primary);
+  font-size: var(--kj-font-size-body);
+  font-weight: var(--kj-font-weight-regular);
+  line-height: var(--kj-line-height-body);
+  cursor: pointer;
+  caret-color: transparent;
+}
+
+.eval-page.evaluation-overview .overview-date-range input[type="date"]:focus-visible {
+  outline: 2px solid var(--kj-color-focus-halo);
+  outline-offset: 2px;
+}
+
+/* ---- 面板容器（复用已登记下拉浮层视觉） ---- */
+.eval-page.evaluation-overview .overview-datepanel {
+  width: 264px;
+  min-width: 264px;
+  padding: var(--kj-space-8);
+}
+
+/* ---- 月份头 ---- */
+.eval-page.evaluation-overview .overview-datepanel__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--kj-space-8);
+  height: var(--kj-control-height);
+  margin-bottom: var(--kj-space-4);
+}
+
+.eval-page.evaluation-overview .overview-datepanel__title {
+  color: var(--kj-color-text-primary);
+  font-size: var(--kj-font-size-body);
+  font-weight: var(--kj-font-weight-semibold);
+  line-height: var(--kj-line-height-body);
+  white-space: nowrap;
+}
+
+.eval-page.evaluation-overview .overview-datepanel__nav {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--kj-radius-none);
+  background: transparent;
+  color: var(--kj-color-brand);
+  cursor: pointer;
+}
+
+.eval-page.evaluation-overview .overview-datepanel__nav svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.eval-page.evaluation-overview .overview-datepanel__nav:hover {
+  background: var(--kj-color-bg-soft);
+}
+
+.eval-page.evaluation-overview .overview-datepanel__nav:focus-visible {
+  outline: 2px solid var(--kj-color-focus-halo);
+  outline-offset: -1px;
+}
+
+/* ---- 星期行 ---- */
+.eval-page.evaluation-overview .overview-datepanel__week {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 0;
+  margin-bottom: var(--kj-space-4);
+}
+
+.eval-page.evaluation-overview .overview-datepanel__week > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 24px;
+  color: var(--kj-color-text-annotation);
+  font-size: var(--kj-font-size-body);
+  line-height: var(--kj-line-height-body);
+}
+
+/* ---- 日期格 ---- */
+.eval-page.evaluation-overview .overview-datepanel__grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 0;
+}
+
+.eval-page.evaluation-overview .overview-datepanel__cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--kj-control-height);
+  padding: 0;
+  border: 0;
+  border-radius: var(--kj-radius-none);
+  background: transparent;
+  color: var(--kj-color-text-primary);
+  font-size: var(--kj-font-size-body);
+  font-weight: var(--kj-font-weight-regular);
+  line-height: var(--kj-line-height-body);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.eval-page.evaluation-overview .overview-datepanel__cell.is-outside {
+  color: var(--kj-color-text-annotation);
+}
+
+.eval-page.evaluation-overview .overview-datepanel__cell:hover {
+  background: var(--kj-color-bg-soft);
+}
+
+.eval-page.evaluation-overview .overview-datepanel__cell:focus-visible {
+  outline: 2px solid var(--kj-color-focus-halo);
+  outline-offset: -1px;
+}
+
+/* 今天：品牌色文字 + 1px 品牌色内框（不上底色，避免与选中态混淆） */
+.eval-page.evaluation-overview .overview-datepanel__cell.is-today {
+  box-shadow: inset 0 0 0 1px var(--kj-color-brand);
+  color: var(--kj-color-brand);
+}
+
+/* 选中：品牌色填充 + 白字（表单抽屉.md:635 选中态取品牌色） */
+.eval-page.evaluation-overview .overview-datepanel__cell.is-selected,
+.eval-page.evaluation-overview .overview-datepanel__cell.is-selected:hover {
+  background: var(--kj-color-brand);
+  box-shadow: none;
+  color: var(--kw-white, #ffffff);
+  font-weight: var(--kj-font-weight-semibold);
+}
+
+.eval-page.evaluation-overview .overview-datepanel__cell:disabled {
+  color: var(--kj-color-border-strong);
+  background: transparent;
+  cursor: not-allowed;
+}
+
+/* ---- 底部操作区 ---- */
+.eval-page.evaluation-overview .overview-datepanel__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--kj-space-8);
+  margin-top: var(--kj-space-8);
+  padding-top: var(--kj-space-8);
+  border-top: 1px solid var(--kj-color-border);
+}
+
+.eval-page.evaluation-overview .overview-datepanel__action {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--kj-color-brand);
+  font-size: var(--kj-font-size-body);
+  font-weight: var(--kj-font-weight-regular);
+  line-height: var(--kj-line-height-body);
+  cursor: pointer;
+}
+
+.eval-page.evaluation-overview .overview-datepanel__action:hover {
+  color: var(--kj-color-brand-hover);
+}
+
+.eval-page.evaluation-overview .overview-datepanel__action:focus-visible {
+  outline: 2px solid var(--kj-color-focus-halo);
+  outline-offset: 2px;
+}
+
+/* 日期输入框的透明命中区：盖住原生 input，承接点击与键盘，
+   使 input 保持 readOnly 不进入原生编辑态（消除 Chrome 子字段蓝底高亮）。
+   命中区透明、无边框、与 input 完全同尺寸，视觉上不可见。 */
+.eval-page.evaluation-overview .overview-date-range {
+  position: relative;
+}
+
+.eval-page.evaluation-overview .overview-date-range__value {
+  pointer-events: none;
+}
+
+.eval-page.evaluation-overview .overview-date-range__hit {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--kj-radius-none);
+  background: transparent;
+  color: transparent;
+  font-size: 0;
+  cursor: pointer;
+}
+
+.eval-page.evaluation-overview .overview-date-range__hit[data-for="start"] {
+  left: 34px;   /* 12 内边距 + 16 日历图标 + 8 间距 */
+  right: calc(50% + 12px);
+}
+
+.eval-page.evaluation-overview .overview-date-range__hit[data-for="end"] {
+  left: calc(50% + 12px);
+  right: 12px;
+}
+
+.eval-page.evaluation-overview .overview-date-range__hit:focus-visible {
+  outline: 2px solid var(--kj-color-focus-halo);
+  outline-offset: -1px;
+}
+
+/* =============================================================================
+   16. 空状态（空状态组件 §1 / §1.1 / §3 / §6）
+       平台唯一空态图形：prototype/assets/images/empty-state.png
+       （194 × 117、MD5 d00791219cdc4c137a00ef326ed79106、描边 rgb(217,217,217)）。
+       §3 视觉值：图形宽 100px、height auto、图形与文案间距 8px、
+                 文案 12/18/400 annotation、整体水平居中、
+                 容器无背景 / 无边框 / 无圆角 / 无投影。
+       §5 禁止：自绘 SVG 插画、emoji、字体图标、第二张空态图、opacity / filter / transform。
+   ============================================================================= */
+.eval-page.evaluation-overview .empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--kj-space-8);
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--kj-radius-none);
+  background: transparent;
+  box-shadow: var(--kj-shadow-none);
+  text-align: center;
+}
+
+/* 图形：宽 100px、高按 194:117 比例自适应；不写 opacity / filter / transform（§3 / §5） */
+.eval-page.evaluation-overview .empty-state img.empty-icon {
+  display: block;
+  width: 100px;
+  height: auto;
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  opacity: 1;
+  filter: none;
+  transform: none;
+}
+
+/* 文案：12 / 18 / 400，annotation 色（§3） */
+.eval-page.evaluation-overview .empty-state img.empty-icon + span,
+.eval-page.evaluation-overview .empty-state .empty-state__text {
+  color: var(--kj-color-text-annotation);
+  font-size: var(--kj-font-size-body);
+  font-weight: var(--kj-font-weight-regular);
+  line-height: var(--kj-line-height-body);
+  text-align: center;
+}
+
+/* 图表空态：标题行沿用 secondary，说明行 annotation；均 12/18，不新增字号（§5） */
+.eval-page.evaluation-overview .overview-chart-empty .empty-state__text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--kj-space-4);
+}
+
+.eval-page.evaluation-overview .overview-chart-empty .empty-state__text b {
+  color: var(--kj-color-text-secondary);
+  font-size: var(--kj-font-size-body);
+  font-weight: var(--kj-font-weight-regular);
+  line-height: var(--kj-line-height-body);
+}
+
+.eval-page.evaluation-overview .overview-chart-empty .empty-state__text span {
+  color: var(--kj-color-text-annotation);
+  font-size: var(--kj-font-size-body);
+  font-weight: var(--kj-font-weight-regular);
+  line-height: var(--kj-line-height-body);
+}
+
+/* 图表空态容器：图形与文案整体垂直居中，占满图表位（§4） */
+.eval-page.evaluation-overview .overview-chart-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 表格空行：容器几何沿用 §1.1（行高 170px），图形与文案居中 */
+.eval-page.evaluation-overview .overview-records .table tbody td.empty-cell {
+  padding: var(--kj-space-16);
+}
+
+.eval-page.evaluation-overview .overview-records .table tbody td.empty-cell .empty-state {
+  min-height: 0;
+}
+
+/* 两块可视化面板的空态（§6 概览类页面：卡片内数据区为空，用同一空态，不另画插画） */
+.eval-page.evaluation-overview .overview-viz__body--empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+}

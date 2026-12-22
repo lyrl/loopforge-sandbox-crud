@@ -1,0 +1,2019 @@
+/* =============================================================================
+   常规列表页 · 纯视觉收敛层（CORRECT / 仅样式）
+
+   依据（视觉真源）：
+   - 设计规范严格执行版-20261023/科杰平台UI设计系统-生产包-V1.2-20260911
+   - 10-ai-execution-layer/B6-list-production-profile.md（B6-PROFILE-LIST-V1）
+   - 04-formal-templates/03-页面模板/常规列表页.md 与 contracts/standard-list.json
+   - 04-formal-templates/02-组件/按钮与表单控件.md、表格与固定操作列.md、分页与列表浮层.md
+   - 04-formal-templates/01-设计令牌/tokens.css
+   - 04-formal-templates/05-验收/常规列表页验收清单.md
+
+   约束（业务真源未动）：
+   - 不改 scripts/modules/**、不改路由、字段、请求、权限、状态与事件绑定。
+   - 作用域精确限定为“含工具栏 + 标准表格”的五个常规列表页：
+     datasets / metrics / tasks / reports / trace-sources。
+   - 页面私有样式（更早的 styles.css 规则）在本文件内按规则收敛，不修改原文件。
+   - 固定操作轨道、自定义 Select 触发器与菜单、溢出渐隐与滚动条显隐所需的结构，
+     由表现层增强脚本 scripts/shared/list-enhance.js 生成（见该文件头注释）。
+
+   作用域门：.eval-page:has(> .query-search-box):has(.eval-table)
+   —— 仅上述五页同时具备“直接子级工具栏”与 .eval-table；详情、表单、概览页均不命中。
+   ============================================================================= */
+
+/* =============================================================================
+   0. 设计令牌（与 04-formal-templates/01-设计令牌/tokens.css 同名同值）
+      作用域挂在列表页根节点，不污染其他页面。
+   ============================================================================= */
+.eval-page:has(> .query-search-box):has(.eval-table) {
+  /* COLORS */
+  --kj-color-brand: #365edf;
+  --kj-color-brand-hover: #244bd8;
+  --kj-color-brand-active: #2b4bb2;
+  --kj-color-text-primary: rgba(39, 48, 75, 0.85);
+  --kj-color-text-secondary: rgba(39, 48, 75, 0.65);
+  --kj-color-text-annotation: rgba(39, 48, 75, 0.45);
+  --kj-color-text-disabled: rgba(39, 48, 75, 0.35);
+  --kj-color-text-placeholder: #c9cdd2;
+  --kj-color-surface: #ffffff;
+  --kj-color-bg-soft: #f7f8fa;
+  --kj-color-bg-selected: #f0f5ff;
+  --kj-color-border: #e5e6eb;
+  --kj-color-border-strong: #dcdfe6;
+  --kj-color-scrollbar-thumb: #b8bfca;
+  --kj-color-focus-halo: rgba(54, 94, 223, 0.08);
+  --kj-color-operation-fade-max: rgba(29, 33, 41, 0.08);
+  --kj-color-success: #30bd82;
+  --kj-color-success-bg: #eaf8f2;
+  --kj-color-info: #365edf;
+  --kj-color-info-bg: #eff2fc;
+  --kj-color-warning: #ffb61f;
+  --kj-color-warning-bg: #fff9ed;
+  --kj-color-danger: #e94c35;
+  --kj-color-danger-bg: #fdecea;
+  --kj-color-neutral: rgba(39, 48, 75, 0.65);
+  --kj-color-neutral-bg: #f2f3f5;
+
+  /* SPACING */
+  --kj-space-4: 4px;
+  --kj-space-8: 8px;
+  --kj-space-12: 12px;
+  --kj-space-16: 16px;
+  --kj-space-24: 24px;
+
+  /* TYPOGRAPHY */
+  --kj-font-size-body: 12px;
+  --kj-font-size-title: 14px;
+  --kj-line-height-body: 18px;
+  --kj-line-height-title: 20px;
+  --kj-font-weight-regular: 400;
+  --kj-font-weight-medium: 500;
+  --kj-font-weight-semibold: 600;
+
+  /* SHAPE AND SHADOW */
+  --kj-radius-none: 0px;
+  --kj-radius-small: 0px;
+  --kj-shadow-none: none;
+  --kj-shadow-popover: 0 4px 12px rgba(29, 33, 41, 0.12);
+
+  /* SEMANTIC SIZES */
+  --kj-control-height: 32px;
+  --kj-table-row-height: 44px;
+  --kj-tag-height: 22px;
+  --kj-pagination-height: 64px;
+  --kj-page-padding: 24px;
+
+  /* COMPONENTS */
+  --kj-button-height: 32px;
+  --kj-button-padding-inline: 16px;
+  --kj-button-group-gap: 8px;
+  --kj-button-shadow: none;
+  --kj-input-select-height: 32px;
+  --kj-input-select-padding-inline: 8px;
+  --kj-select-arrow-size: 7px;
+  --kj-select-arrow-inset-right: 10px;
+  --kj-table-cell-padding-inline: 16px;
+  --kj-operation-padding-left: 16px;
+  --kj-operation-padding-right: 24px;
+  --kj-operation-action-gap: 8px;
+  --kj-operation-more-target: 24px;
+  --kj-operation-fade-width: 8px;
+  --kj-pagination-padding-inline: 24px;
+  --kj-pagination-control-gap: 8px;
+  --kj-tooltip-max-width: 640px;
+  --kj-tooltip-max-height: 240px;
+  --kj-tooltip-viewport-inset: 12px;
+  --kj-list-title-toolbar-gap: 16px;
+  --kj-list-toolbar-table-gap: 16px;
+  /* 用户裁定（2026-10-21）：筛选行内的输入框与下拉框统一 160px。
+     原 180px 作废；260px 只适用于表单与抽屉，不适用于筛选行。
+     裁定原文见设计系统 A1-C30。 */
+  --kj-list-filter-control-width: 160px;
+  --kj-list-search-input-width: 260px;
+  --kj-list-filter-icon-size: 16px;
+  --kj-list-filter-icon-target-size: 20px;
+  --kj-list-filter-icon-gap: 4px;
+}
+
+/* =============================================================================
+   1. 页面与标题（常规列表页 §4 / 验收清单 B 区）
+      白底、四周 24px（沿用 .main）、标题 14/20/600、标题到工具栏 16px、无标题横线。
+   ============================================================================= */
+.eval-page:has(> .query-search-box):has(.eval-table) {
+  color: var(--kj-color-text-primary);
+  background: var(--kj-color-surface);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-size: var(--kj-font-size-body);
+  line-height: var(--kj-line-height-body);
+  letter-spacing: 0;
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .page-head {
+  min-height: var(--kj-line-height-title);
+  margin: 0 0 var(--kj-list-title-toolbar-gap);
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .page-title {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: var(--kj-color-text-primary);
+  font-size: var(--kj-font-size-title);
+  font-weight: var(--kj-font-weight-semibold);
+  line-height: var(--kj-line-height-title);
+}
+
+/* C-B16：《常规列表页》模板的页头只有标题行，**不含面包屑**（全文无面包屑条款）。
+   5 个列表页中 4 个确实没有，只有 metric 页因业务传参多生成了
+   「当前位置：评测指标 | 评测指标」（父级名与当前页名重复，明显是误传），
+   导致该页标题整体下移 26px，与同组其他 4 页不一致。
+   在样式层按模板统一移除，不改变任何业务逻辑。 */
+.eval-page:has(> .query-search-box):has(.eval-table) .page-breadcrumb {
+  display: none;
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .page-breadcrumb span {
+  padding: 0 var(--kj-space-4);
+  color: var(--kj-color-text-annotation);
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .breadcrumb-link {
+  padding: 0;
+  color: var(--kj-color-text-secondary);
+  font-size: var(--kj-font-size-body);
+  line-height: var(--kj-line-height-body);
+}
+
+/* =============================================================================
+   2. 工具栏（常规列表页 §4 / 验收清单 B 区）
+      组内 8px、工具栏到表格 16px、1440×900 单行 32px、页面主操作最右。
+   ============================================================================= */
+.eval-page:has(> .query-search-box):has(.eval-table) .query-search-box {
+  margin: 0 0 var(--kj-list-toolbar-table-gap);
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .query-search-box .query-filter {
+  margin: 0;
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .query-filter:not(.query-advanced) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--kj-space-8);
+}
+
+/* 高级筛选区默认收起，展开行为沿用原脚本，不改变显隐逻辑。 */
+.eval-page:has(> .query-search-box):has(.eval-table) .query-advanced {
+  display: none;
+  margin-top: var(--kj-space-8);
+  padding: 0;
+  border: 0;
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .query-search-box.expanded .query-advanced {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--kj-space-8);
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .query-primary {
+  min-height: var(--kj-control-height);
+  gap: var(--kj-space-8);
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .query-fields {
+  gap: var(--kj-space-8);
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .query-search-actions,
+.eval-page:has(> .query-search-box):has(.eval-table) .query-actions {
+  gap: var(--kj-button-group-gap);
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .query-actions {
+  margin-left: auto;
+}
+
+/* =============================================================================
+   3. Search 组合框（按钮与表单控件 §3）
+      Label 32 高 / 内边距 12 / 四边强边框（右为 0），Input 输入区 260×32 / 内边距 8。
+   ============================================================================= */
+.eval-page:has(> .query-search-box):has(.eval-table) .query-field:has(> input) {
+  display: inline-flex;
+  align-items: center;
+  height: var(--kj-control-height);
+  gap: 0;
+  border: 0;
+  border-radius: var(--kj-radius-none);
+  background: transparent;
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .query-field:has(> input) > span {
+  height: var(--kj-control-height);
+  min-width: 0;
+  padding: 0 var(--kj-space-12);
+  border: 1px solid var(--kj-color-border-strong);
+  border-right: 0;
+  background: transparent;
+  color: var(--kj-color-text-secondary);
+  font-size: var(--kj-font-size-body);
+  line-height: var(--kj-line-height-body);
+  white-space: nowrap;
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .query-field:has(> input) > input,
+.eval-page:has(> .query-search-box):has(.eval-table) .query-field:first-child > input {
+  /* 筛选行内的输入框与下拉框统一 160（A1-C30）；--kj-list-search-input-width 260
+     只用于表单与抽屉。 */
+  width: var(--kj-list-filter-control-width);
+  height: var(--kj-control-height);
+  padding: 0 var(--kj-input-select-padding-inline) !important;
+  border: 1px solid var(--kj-color-border-strong) !important;
+  border-radius: var(--kj-radius-none);
+  background: var(--kj-color-surface) !important;
+  color: var(--kj-color-text-primary);
+  font-size: var(--kj-font-size-body);
+  line-height: var(--kj-line-height-body);
+  text-indent: 0;
+  box-shadow: none !important;
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .query-field:has(> input) > input::placeholder {
+  color: var(--kj-color-text-placeholder);
+  text-indent: 0;
+}
+
+/* Focus 只落在 Input 自身：品牌边框 + Focus Halo，无投影。 */
+.eval-page:has(> .query-search-box):has(.eval-table) .query-field:has(> input) > input:focus {
+  border-color: var(--kj-color-brand) !important;
+  outline: 2px solid var(--kj-color-focus-halo);
+  outline-offset: -1px;
+  box-shadow: none !important;
+}
+
+/* =============================================================================
+   4. 普通筛选项 Label + Select（按钮与表单控件 §2）
+      Label 为自然宽正文说明，控件 180×32、内边距 8、7px annotation 色下拉箭头。
+   ============================================================================= */
+/* 筛选控件：与 Search 组合框**完全同构**（按钮与表单控件 §3 的规则直接套用）。
+   Label 与内容区各自独立设置边框，不共用一个外框：
+   - Label 段：四边 1px Strong Border，右边框为 0，内边距 12px
+   - 内容区：四边 1px Strong Border，由它的左边框承担两者之间那条分隔线（禁止双线）
+   - 状态响应只落在内容区：Label 不随 Hover/展开/Focus 改变颜色或边框
+   整体 180×32（常规列表页 §4）。 */
+.eval-page:has(> .query-search-box):has(.eval-table) .query-field:has(select) {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  /* 整体宽度 = Label 自然宽 + 控件固定宽（按钮与表单控件 §2：
+     「筛选 Input / Select 统一为 180×32；Label 宽度保持自然，不固定、不压缩」）。
+     不写死整体宽，否则控件会被 Label 挤压。 */
+  width: auto;
+  height: var(--kj-control-height);
+  gap: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--kj-radius-none);
+  background: transparent;
+}
+
+/* Label 段：四边强边框，右边框 0，不随任何状态改变 */
+.eval-page:has(> .query-search-box):has(.eval-table) .query-field:has(select) > span:not(.filter-unit) {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  height: var(--kj-control-height);
+  min-width: 0;
+  padding: 0 var(--kj-space-12);
+  border: 1px solid var(--kj-color-border-strong);
+  border-right: 0;
+  background: transparent;
+  color: var(--kj-color-text-secondary);
+  font-size: var(--kj-font-size-body);
+  line-height: var(--kj-line-height-body);
+  white-space: nowrap;
+}
+
+/* 内容区：固定宽 180（--kj-list-filter-control-width），自带四边边框，左边框即分隔线 */
+.eval-page:has(> .query-search-box):has(.eval-table) .filter-unit {
+  display: flex;
+  flex: 0 0 var(--kj-list-filter-control-width);
+  align-items: center;
+  width: var(--kj-list-filter-control-width);
+  min-width: 0;
+  height: var(--kj-control-height);
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .filter-select-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: var(--kj-list-filter-control-width);
+  min-width: 0;
+  height: var(--kj-control-height);
+  padding: 0 var(--kj-input-select-padding-inline);
+  border: 1px solid var(--kj-color-border-strong);
+  border-radius: var(--kj-radius-none);
+  background: var(--kj-color-surface);
+  color: var(--kj-color-text-secondary);
+  font-size: var(--kj-font-size-body);
+  font-weight: var(--kj-font-weight-regular);
+  line-height: var(--kj-line-height-body);
+  text-align: left;
+  outline: none;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+/* Hover 与展开：只改内容区——品牌色边框 + 品牌色文字（B6 §3.5）。
+   Label 段完全不动（按钮与表单控件 §3）。 */
+.eval-page:has(> .query-search-box):has(.eval-table) .filter-select-trigger:hover,
+.eval-page:has(> .query-search-box):has(.eval-table) .filter-select-trigger[aria-expanded="true"] {
+  border-color: var(--kj-color-brand);
+  color: var(--kj-color-brand);
+}
+
+/* 键盘焦点必须可见（基础交互规则 §4）。
+   B6 §3.5「Focus 不额外绘制 outline」的真意是「不要用 outline 替代品牌边框+halo」，
+   而不是「什么反馈都不给」。知识库实现（KjFilterSelect.vue:142-146）即此写法。 */
+.eval-page:has(> .query-search-box):has(.eval-table) .filter-select-trigger:focus,
+.eval-page:has(> .query-search-box):has(.eval-table) .filter-select-trigger:focus-visible {
+  box-shadow: none;
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .filter-select-trigger:focus-visible {
+  border-color: var(--kj-color-brand);
+  outline: 2px solid var(--kj-color-focus-halo);
+  outline-offset: -1px;
+}
+
+/* 每页条数触发器保持独立外框（分页 §2：96×32、1px 边框） */
+.eval-page:has(> .query-search-box):has(.eval-table) .page-size__trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 96px;
+  height: var(--kj-control-height);
+  padding: 0 var(--kj-input-select-padding-inline);
+  border: 1px solid var(--kj-color-border-strong);
+  border-radius: var(--kj-radius-none);
+  background: var(--kj-color-surface);
+  color: var(--kj-color-text-secondary);
+  font-size: var(--kj-font-size-body);
+  font-weight: var(--kj-font-weight-regular);
+  line-height: var(--kj-line-height-body);
+  text-align: left;
+  outline: none;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .page-size__trigger:hover,
+.eval-page:has(> .query-search-box):has(.eval-table) .page-size__trigger[aria-expanded="true"] {
+  border-color: var(--kj-color-brand);
+  color: var(--kj-color-brand);
+}
+
+/* 每页条数触发器：同一口径，键盘焦点必须可见（分页 §2 + 基础交互规则 §4）。 */
+.eval-page:has(> .query-search-box):has(.eval-table) .page-size__trigger:focus,
+.eval-page:has(> .query-search-box):has(.eval-table) .page-size__trigger:focus-visible {
+  box-shadow: none;
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .page-size__trigger:focus-visible {
+  border-color: var(--kj-color-brand);
+  outline: 2px solid var(--kj-color-focus-halo);
+  outline-offset: -1px;
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .trigger-label {
+  overflow: hidden;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  font-size: inherit;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 7px CSS 三角，annotation 色，不随状态变色也不旋转 */
+.eval-page:has(> .query-search-box):has(.eval-table) :is(.filter-select-trigger__arrow, .page-size__arrow) {
+  display: block;
+  flex: 0 0 var(--kj-select-arrow-size);
+  width: var(--kj-select-arrow-size);
+  min-width: 0;
+  max-width: var(--kj-select-arrow-size);
+  height: var(--kj-select-arrow-size);
+  min-height: 0;
+  max-height: var(--kj-select-arrow-size);
+  margin-right: 2px;
+  padding: 0;
+  background: transparent;
+  color: var(--kj-color-text-annotation);
+  font-size: 0;
+  line-height: 0;
+  border: 0;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(45deg) translateY(-2px);
+}
+
+/* =============================================================================
+   5. Button（按钮与表单控件 §1 / 按钮布局合同 §4）
+      高 32、横向内边距 16、方形、无投影无位移、同组 8px。
+   ============================================================================= */
+.eval-page:has(> .query-search-box):has(.eval-table) .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--kj-button-height);
+  padding: 0 var(--kj-button-padding-inline);
+  border: 1px solid var(--kj-color-border-strong);
+  border-radius: var(--kj-radius-none);
+  background: var(--kj-color-surface);
+  color: var(--kj-color-text-secondary);
+  box-shadow: var(--kj-shadow-none);
+  font-size: var(--kj-font-size-body);
+  font-weight: var(--kj-font-weight-regular);
+  line-height: var(--kj-line-height-body);
+  transform: none;
+  white-space: nowrap;
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .btn:hover {
+  border-color: var(--kj-color-brand);
+  background: var(--kj-color-surface);
+  color: var(--kj-color-brand);
+  box-shadow: var(--kj-shadow-none);
+  transform: none;
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .btn:active {
+  box-shadow: var(--kj-shadow-none);
+  transform: none;
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .btn:focus-visible {
+  border-color: var(--kj-color-brand);
+  outline: 2px solid var(--kj-color-focus-halo);
+  outline-offset: 0;
+  box-shadow: var(--kj-shadow-none);
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .btn.primary {
+  border-color: var(--kj-color-brand);
+  background: var(--kj-color-brand);
+  color: var(--kj-color-surface);
+  box-shadow: var(--kj-shadow-none);
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .btn.primary:hover {
+  border-color: var(--kj-color-brand-hover);
+  background: var(--kj-color-brand-hover);
+  color: var(--kj-color-surface);
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .btn.primary:active {
+  border-color: var(--kj-color-brand-active);
+  background: var(--kj-color-brand-active);
+  color: var(--kj-color-surface);
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .btn:disabled {
+  border-color: var(--kj-color-border);
+  background: var(--kj-color-bg-soft);
+  color: var(--kj-color-text-disabled);
+  cursor: not-allowed;
+}
+
+/* 文字操作按钮：无边框、无背景、无横向内边距。 */
+.eval-page:has(> .query-search-box):has(.eval-table) .advanced-toggle {
+  height: var(--kj-button-height);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: var(--kj-shadow-none);
+  color: var(--kj-color-brand);
+  font-size: var(--kj-font-size-body);
+  line-height: var(--kj-line-height-body);
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .advanced-toggle:hover {
+  background: transparent;
+  color: var(--kj-color-brand-hover);
+}
+
+/* =============================================================================
+   6. 表格外框与单元格（表格与固定操作列 §1-2 / 验收清单 C 区）
+      唯一 1px 外框（落在横向滚动层）、表头与行高 44、单元格左右 16、
+      正文 12/18/400 且计算色等于 --kj-color-text-primary。
+   ============================================================================= */
+.eval-page:has(> .query-search-box):has(.eval-table) .table-scroll {
+  width: 100%;
+  border: 1px solid var(--kj-color-border);
+  border-radius: var(--kj-radius-none);
+  background: var(--kj-color-surface);
+}
+
+/* 固定操作轨道：增强层把表内“操作”列拆成与滚动层并列的轨道。
+   外框由 .table-frame 承担，横向滚动只发生在 .table-scroll，操作轨道不参与滚动、不压数据列。 */
+.eval-page:has(> .query-search-box):has(.eval-table) .table-frame {
+  position: relative;
+  width: 100%;
+  --actions-content-width: 0px;
+  --actions-rail-width: calc(var(--kj-operation-padding-left) + var(--actions-content-width) + var(--kj-operation-padding-right));
+  overflow: hidden;
+  border: 1px solid var(--kj-color-border);
+  border-radius: var(--kj-radius-none);
+  background: var(--kj-color-surface);
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .table-frame > .table-scroll {
+  width: calc(100% - var(--actions-rail-width));
+  max-width: calc(100% - var(--actions-rail-width));
+  min-width: 0;
+  border: 0;
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .actions-rail {
+  position: absolute;
+  inset: 0 0 0 auto;
+  z-index: 4;
+  width: var(--actions-rail-width);
+  background: var(--kj-color-surface);
+}
+
+/* 有横向溢出时，轨道左缘显示 8px 渐隐；无溢出完全隐藏。 */
+.eval-page:has(> .query-search-box):has(.eval-table) .actions-rail::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(-1 * var(--kj-operation-fade-width));
+  width: var(--kj-operation-fade-width);
+  background: linear-gradient(to left, var(--kj-color-operation-fade-max), transparent);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s ease;
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .actions-rail.has-horizontal-overflow::before {
+  opacity: 1;
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .actions-rail__header,
+.eval-page:has(> .query-search-box):has(.eval-table) .actions-rail__row {
+  display: flex;
+  align-items: center;
+  height: var(--kj-table-row-height);
+  padding: 0 var(--kj-operation-padding-right) 0 var(--kj-operation-padding-left);
+  border-bottom: 1px solid var(--kj-color-border);
+  white-space: nowrap;
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .actions-rail__header {
+  background: var(--kj-color-bg-soft);
+  color: var(--kj-color-text-primary);
+  font-size: var(--kj-font-size-body);
+  font-weight: var(--kj-font-weight-medium);
+  line-height: var(--kj-line-height-body);
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .actions-rail__row {
+  background: var(--kj-color-surface);
+}
+
+/* A1-C29：末行只能用 is-last-visible 判定，禁用 :last-child。
+   分页隐藏行时 :last-child 会指向不可见行，导致可见末行仍画线 → 与表格外框叠成双线。 */
+.eval-page:has(> .query-search-box):has(.eval-table) .actions-rail__row.is-last-visible {
+  border-bottom: 0;
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .actions-rail__row.is-hover {
+  background: var(--kj-color-bg-soft);
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .actions-rail__row[hidden] {
+  display: none !important;
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .actions-content {
+  display: flex;
+  align-items: center;
+  gap: var(--kj-operation-action-gap);
+  width: max-content;
+}
+
+/* 轨道按钮：action-button；破坏性动作 action-button--danger，配色与普通操作相同（品牌色） */
+.eval-page:has(> .query-search-box):has(.eval-table) .actions-content .action-button {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--kj-color-brand);
+  font-size: var(--kj-font-size-body);
+  font-weight: var(--kj-font-weight-regular);
+  line-height: var(--kj-line-height-body);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .actions-content .action-button--danger {
+  color: var(--kj-color-brand);
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .actions-content .action-button:hover,
+.eval-page:has(> .query-search-box):has(.eval-table) .actions-content .action-button--danger:hover {
+  color: var(--kj-color-brand-hover);
+  text-decoration: none;
+}
+
+/* 表格行与操作行共用同一 Hover 背景（数据行由增强层补 is-hover）。 */
+.eval-page:has(> .query-search-box):has(.eval-table) .table tbody tr.is-hover td {
+  background: var(--kj-color-bg-soft);
+}
+
+/* 滚动条高 8px、滑块取 --kj-color-scrollbar-thumb；不占操作列。 */
+/* 滚动条：未滚动时不显示，横向滚动期间显示 8px，停止 800ms 后隐藏（增强层加 is-scrolling）。 */
+.eval-page:has(> .query-search-box):has(.eval-table) .table-scroll {
+  scrollbar-width: none;
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .table-scroll::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .table-scroll.is-scrolling {
+  scrollbar-width: thin;
+  scrollbar-color: var(--kj-color-scrollbar-thumb) transparent;
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .table-scroll.is-scrolling::-webkit-scrollbar {
+  height: 8px;
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .table-scroll.is-scrolling::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .table-scroll.is-scrolling::-webkit-scrollbar-thumb {
+  border-radius: 4px;
+  background: var(--kj-color-scrollbar-thumb);
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .table {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  border-collapse: separate;
+  border-spacing: 0;
+  background: var(--kj-color-surface);
+  table-layout: auto;
+  font-size: var(--kj-font-size-body);
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .table th,
+.eval-page:has(> .query-search-box):has(.eval-table) .table td {
+  height: var(--kj-table-row-height);
+  padding: 0 var(--kj-table-cell-padding-inline);
+  border: 0;
+  border-bottom: 1px solid var(--kj-color-border);
+  background: transparent;
+  color: var(--kj-color-text-primary);
+  font-size: var(--kj-font-size-body);
+  font-weight: var(--kj-font-weight-regular);
+  line-height: var(--kj-line-height-body);
+  text-align: left;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .table th {
+  background: var(--kj-color-bg-soft);
+  color: var(--kj-color-text-primary);
+  font-weight: var(--kj-font-weight-medium);
+}
+
+/* A1-C29：同上，禁用 :last-child 判末行。 */
+.eval-page:has(> .query-search-box):has(.eval-table) .table tbody tr.is-last-visible td {
+  border-bottom: 0;
+}
+
+/* 行 Hover：数据列与固定操作列同一 Soft Background。 */
+.eval-page:has(> .query-search-box):has(.eval-table) .table tbody tr:hover td {
+  background: var(--kj-color-bg-soft);
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .table tbody tr:hover td:last-child {
+  background: var(--kj-color-bg-soft);
+}
+
+/* =============================================================================
+   7. 名称链接与行内操作（常规列表页 §5-6 / 验收清单 C 区）
+      名称仅品牌色、无下划线无位移；操作同色（含删除）、间距 8、轨道左 16 右 24。
+   ============================================================================= */
+.eval-page:has(> .query-search-box):has(.eval-table) .table-primary-link,
+.eval-page:has(> .query-search-box):has(.eval-table) .table .link.table-primary-link,
+.eval-page:has(> .query-search-box):has(.eval-table) .table td .link {
+  color: var(--kj-color-brand);
+  font-size: var(--kj-font-size-body);
+  font-weight: var(--kj-font-weight-regular);
+  line-height: var(--kj-line-height-body);
+  text-decoration: none;
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .table-primary-link:hover,
+.eval-page:has(> .query-search-box):has(.eval-table) .table .link.table-primary-link:hover {
+  color: var(--kj-color-brand-hover);
+  text-decoration: none;
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .table-primary-link:focus-visible,
+.eval-page:has(> .query-search-box):has(.eval-table) .table-action-link:focus-visible {
+  outline: 2px solid var(--kj-color-focus-halo);
+  outline-offset: 0;
+}
+
+/* 操作列：左内边距与表头「操作」共用 16px 左缘，最宽行末位操作距内容右缘 24px。
+   width:1% 是“按最小内容宽度收敛”的表布局写法，不是固定像素值；
+   轨道实际宽度 = 16 + 当前渲染行最大操作组合自然宽 + 24。 */
+.eval-page:has(> .query-search-box):has(.eval-table) .table.table-fixed-action th:last-child,
+.eval-page:has(> .query-search-box):has(.eval-table) .table.table-fixed-action td:last-child,
+.eval-page:has(> .query-search-box):has(.eval-table) .table .table-action-cell {
+  width: 1%;
+  min-width: 0;
+  padding-left: var(--kj-operation-padding-left);
+  padding-right: var(--kj-operation-padding-right);
+  white-space: nowrap;
+  box-shadow: none;
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .table.table-fixed-action th:last-child {
+  position: sticky;
+  right: 0;
+  z-index: 3;
+  background: var(--kj-color-bg-soft);
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .table.table-fixed-action td:last-child {
+  position: sticky;
+  right: 0;
+  z-index: 2;
+  background: var(--kj-color-surface);
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .table-action-link,
+.eval-page:has(> .query-search-box):has(.eval-table) .table .link.table-action-link,
+.eval-page:has(> .query-search-box):has(.eval-table) .table-action-link.danger-link,
+.eval-page:has(> .query-search-box):has(.eval-table) .table .link.table-action-link.danger-link,
+.eval-page:has(> .query-search-box):has(.eval-table) .table-action-cell .link,
+.eval-page:has(> .query-search-box):has(.eval-table) .table-action-cell .link.danger-link {
+  display: inline-block;
+  margin: 0 0 0 var(--kj-operation-action-gap);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--kj-color-brand);
+  font-size: var(--kj-font-size-body);
+  font-weight: var(--kj-font-weight-regular);
+  line-height: var(--kj-line-height-body);
+  text-decoration: none;
+  vertical-align: middle;
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .table-action-cell .table-action-link:first-child,
+.eval-page:has(> .query-search-box):has(.eval-table) .table-action-cell .link:first-child {
+  margin-left: 0;
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .table-action-cell .table-action-link:hover,
+.eval-page:has(> .query-search-box):has(.eval-table) .table-action-cell .link:hover,
+.eval-page:has(> .query-search-box):has(.eval-table) .table .link.table-action-link:hover {
+  color: var(--kj-color-brand-hover);
+  text-decoration: none;
+}
+
+/* =============================================================================
+   8. Tag 与状态（常规列表页 §8）
+      高 22、左右内边距 8、方角、12/18/400；语义色不置于黑字。
+   ============================================================================= */
+.eval-page:has(> .query-search-box):has(.eval-table) .table .status,
+.eval-page:has(> .query-search-box):has(.eval-table) .table .tag,
+.eval-page:has(> .query-search-box):has(.eval-table) .table .type-pill,
+.eval-page:has(> .query-search-box):has(.eval-table) .table .metric-object-tags .type-pill {
+  display: inline-flex;
+  align-items: center;
+  height: var(--kj-tag-height);
+  margin: 0;
+  padding: 0 var(--kj-space-8);
+  border: 0;
+  border-radius: var(--kj-radius-none);
+  color: var(--kj-color-neutral);
+  background: var(--kj-color-neutral-bg);
+  font-size: var(--kj-font-size-body);
+  font-weight: var(--kj-font-weight-regular);
+  line-height: var(--kj-line-height-body);
+  white-space: nowrap;
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .table .status.success {
+  color: var(--kj-color-success);
+  background: var(--kj-color-success-bg);
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .table .status.fail {
+  color: var(--kj-color-danger);
+  background: var(--kj-color-danger-bg);
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .table .status.info,
+.eval-page:has(> .query-search-box):has(.eval-table) .table .status.status-thinking {
+  color: var(--kj-color-info);
+  background: var(--kj-color-info-bg);
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .table .status.warn {
+  color: var(--kj-color-warning);
+  background: var(--kj-color-warning-bg);
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .table .status.neutral {
+  color: var(--kj-color-neutral);
+  background: var(--kj-color-neutral-bg);
+}
+
+/* =============================================================================
+   9. 分页（分页与列表浮层 §1-2 / 验收清单 D 区）
+      高 64、左右 24、控件 32、间距 8、连接处仅有一条线、每页条数触发器 96×32。
+   ============================================================================= */
+.eval-page:has(> .query-search-box):has(.eval-table) .table-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--kj-space-16);
+  height: var(--kj-pagination-height);
+  min-height: var(--kj-pagination-height);
+  padding: 0 var(--kj-pagination-padding-inline);
+  border: 1px solid var(--kj-color-border);
+  border-top: 0;
+  border-radius: var(--kj-radius-none);
+  background: var(--kj-color-surface);
+  color: var(--kj-color-text-secondary);
+  font-size: var(--kj-font-size-body);
+  line-height: var(--kj-line-height-body);
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .table-pagination-left,
+.eval-page:has(> .query-search-box):has(.eval-table) .table-pagination-right {
+  display: flex;
+  align-items: center;
+  gap: var(--kj-pagination-control-gap);
+  color: var(--kj-color-text-secondary);
+  font-size: var(--kj-font-size-body);
+  white-space: nowrap;
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .table-preview-note,
+.eval-page:has(> .query-search-box):has(.eval-table) .page-size-fixed {
+  margin-left: var(--kj-space-8);
+  color: var(--kj-color-text-annotation);
+  font-size: var(--kj-font-size-body);
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .page-size-select {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--kj-space-8);
+  margin-right: 0;
+  color: var(--kj-color-text-secondary);
+  font-size: var(--kj-font-size-body);
+  line-height: var(--kj-line-height-body);
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .page-size-select select {
+  width: 96px;
+  height: var(--kj-control-height);
+  padding: 0 var(--kj-input-select-padding-inline) !important;
+  padding-right: calc(var(--kj-select-arrow-inset-right) + var(--kj-select-arrow-size) + var(--kj-space-8)) !important;
+  border: 1px solid var(--kj-color-border-strong) !important;
+  border-radius: var(--kj-radius-none);
+  background-color: var(--kj-color-surface);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='7' viewBox='0 0 7 7'%3E%3Cpath d='M0.9 2.5 3.5 5.1 6.1 2.5' fill='none' stroke='%239ea2ae' stroke-width='1.5' stroke-linecap='butt' stroke-linejoin='miter'/%3E%3C/svg%3E");
+  background-position: right var(--kj-select-arrow-inset-right) center;
+  background-size: var(--kj-select-arrow-size) var(--kj-select-arrow-size);
+  background-repeat: no-repeat;
+  color: var(--kj-color-text-secondary);
+  font-size: var(--kj-font-size-body);
+  line-height: var(--kj-line-height-body);
+  text-indent: 0;
+  outline: none;
+  box-shadow: none !important;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .page-size-select select:hover,
+.eval-page:has(> .query-search-box):has(.eval-table) .page-size-select select:focus {
+  border-color: var(--kj-color-brand) !important;
+  color: var(--kj-color-brand);
+  outline: none;
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .table-pagination .page-num,
+.eval-page:has(> .query-search-box):has(.eval-table) .table-pagination .page-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--kj-control-height);
+  min-width: var(--kj-control-height);
+  height: var(--kj-control-height);
+  padding: 0;
+  margin: 0;
+  border: 1px solid var(--kj-color-border-strong);
+  border-radius: var(--kj-radius-none);
+  background: var(--kj-color-surface);
+  color: var(--kj-color-text-primary);
+  font-size: var(--kj-font-size-body);
+  line-height: var(--kj-line-height-body);
+  box-shadow: var(--kj-shadow-none);
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .table-pagination .page-num:hover,
+.eval-page:has(> .query-search-box):has(.eval-table) .table-pagination .page-arrow:hover {
+  border-color: var(--kj-color-brand);
+  background: var(--kj-color-surface);
+  color: var(--kj-color-brand);
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .table-pagination .page-num.active,
+.eval-page:has(> .query-search-box):has(.eval-table) .table-pagination .page-num.active:hover {
+  border-color: var(--kj-color-brand);
+  background: var(--kj-color-brand);
+  color: var(--kj-color-surface);
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .table-pagination .page-arrow:disabled,
+.eval-page:has(> .query-search-box):has(.eval-table) .table-pagination .page-num:disabled {
+  border-color: var(--kj-color-border);
+  background: var(--kj-color-bg-soft);
+  color: var(--kj-color-text-disabled);
+  cursor: not-allowed;
+}
+
+/* 翻页方向：由增强层替换为完整 <svg> 图标（viewBox 0 0 24 24、stroke-width 1.8、
+   round cap/join、16×16），颜色随 currentColor，Hover/禁用态自动跟随。 */
+.eval-page:has(> .query-search-box):has(.eval-table) .table-pagination .page-arrow svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* =============================================================================
+   10. 表头筛选（分页与列表浮层 §4 / §4.1）
+       16×16 三横线图标、20×20 命中区、与标题间距 4；完整弹层为
+       复选框选项 + 「筛选 / 重置」按钮区。仅替换既有 <i> 的视觉呈现。
+   ============================================================================= */
+.eval-page:has(> .query-search-box):has(.eval-table) .task-header-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--kj-list-filter-icon-gap);
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .task-filter-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--kj-list-filter-icon-gap);
+  height: var(--kj-list-filter-icon-target-size);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--kj-color-text-primary);
+  font-size: var(--kj-font-size-body);
+  font-weight: var(--kj-font-weight-medium);
+  line-height: var(--kj-line-height-body);
+  white-space: nowrap;
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .task-filter-trigger:hover {
+  color: var(--kj-color-text-primary);
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .task-filter-trigger i {
+  position: relative;
+  display: inline-flex;
+  flex: 0 0 var(--kj-list-filter-icon-target-size);
+  width: var(--kj-list-filter-icon-target-size);
+  height: var(--kj-list-filter-icon-target-size);
+  border-radius: var(--kj-radius-small);
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  color: var(--kj-color-text-annotation);
+  font-size: 0;
+  font-style: normal;
+  line-height: 0;
+}
+
+/* 图标为内联 SVG（参考实现同款路径 M4 6h16M7 12h10M10 18h4、stroke-width 1.7、round）。
+   16×16 图形置于 20×20 命中区内居中。 */
+.eval-page:has(> .query-search-box):has(.eval-table) .task-filter-trigger i svg {
+  display: block;
+  width: var(--kj-list-filter-icon-size);
+  height: var(--kj-list-filter-icon-size);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Hover：品牌色、无背景；展开或已应用：品牌色 + 选中背景。 */
+.eval-page:has(> .query-search-box):has(.eval-table) .task-filter-trigger:hover i {
+  color: var(--kj-color-brand);
+  background: transparent;
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .task-filter-trigger.is-filtered i,
+.eval-page:has(> .query-search-box):has(.eval-table) .task-filter-trigger[aria-expanded="true"] i {
+  color: var(--kj-color-brand);
+  background: var(--kj-color-bg-selected);
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .task-filter-popover {
+  min-width: 140px;
+  margin-top: 3px; /* 既有脚本按触发器底缘 +1px 定位，此处补齐至 4px */
+  padding: var(--kj-space-8) 0 0;
+  border: 1px solid var(--kj-color-border);
+  border-radius: var(--kj-radius-none);
+  background: var(--kj-color-surface);
+  box-shadow: var(--kj-shadow-popover);
+  font-size: var(--kj-font-size-body);
+  line-height: var(--kj-line-height-body);
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .task-filter-options {
+  padding: 0;
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .task-filter-option {
+  display: flex;
+  align-items: center;
+  gap: var(--kj-space-8);
+  min-height: 30px;
+  padding: 6px var(--kj-space-12);
+  color: var(--kj-color-text-primary);
+  font-size: var(--kj-font-size-body);
+  line-height: var(--kj-line-height-body);
+  background: var(--kj-color-surface);
+  cursor: pointer;
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .task-filter-option:hover {
+  background: var(--kj-color-bg-selected);
+  color: var(--kj-color-text-primary);
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .task-filter-option input[type="checkbox"] {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  border: 1px solid #d9dee8;
+  border-radius: var(--kj-radius-none);
+  background: var(--kj-color-surface);
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .task-filter-option input[type="checkbox"]:checked {
+  border-color: var(--kj-color-brand);
+  background-color: var(--kj-color-brand);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath d='M1.6 5.2 4 7.6 8.4 2.8' fill='none' stroke='%23ffffff' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-position: center;
+  background-size: 10px 10px;
+  background-repeat: no-repeat;
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .task-filter-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--kj-button-group-gap);
+  min-height: 0;
+  margin-top: var(--kj-space-4);
+  padding: var(--kj-space-8) var(--kj-space-12);
+  border-top: 1px solid var(--kj-color-border);
+  background: var(--kj-color-surface);
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .task-filter-actions .link {
+  height: auto;
+  margin: 0;
+  padding: 4px var(--kj-space-12);
+  border: 1px solid transparent;
+  border-radius: var(--kj-radius-none);
+  box-shadow: var(--kj-shadow-none);
+  font-size: var(--kj-font-size-body);
+  line-height: var(--kj-line-height-body);
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .task-filter-apply {
+  border-color: var(--kj-color-brand);
+  background: var(--kj-color-brand);
+  color: var(--kj-color-surface);
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .task-filter-apply:hover {
+  border-color: var(--kj-color-brand-hover);
+  background: var(--kj-color-brand-hover);
+  color: var(--kj-color-surface);
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .task-filter-reset {
+  border-color: var(--kj-color-border-strong);
+  background: var(--kj-color-surface);
+  color: var(--kj-color-text-secondary);
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .task-filter-reset:hover {
+  border-color: var(--kj-color-brand);
+  background: var(--kj-color-surface);
+  color: var(--kj-color-brand);
+}
+
+/* =============================================================================
+   11. 页面私有几何收敛（仅覆盖列宽/列高等页面写死的视觉值）
+   ============================================================================= */
+/* 评测数据集：行高与操作列宽回归标准值，不再写死 56/190。 */
+.eval-page:has(> .query-search-box):has(.eval-table) .dataset-list-table th,
+.eval-page:has(> .query-search-box):has(.eval-table) .dataset-list-table td {
+  height: var(--kj-table-row-height);
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .dataset-actions {
+  min-width: 0;
+}
+
+/* 评测指标：对象标签不撑宽单元格。 */
+.eval-page:has(> .query-search-box):has(.eval-table) .metric-object-tags {
+  gap: var(--kj-space-4);
+  min-width: 0;
+}
+
+/* 评测任务：首列不再写死 210px，列宽由内容决定。 */
+.eval-page:has(> .query-search-box):has(.eval-table) .task-table td:nth-child(1) {
+  min-width: 0;
+}
+
+/* 评测报告：撤销 <colgroup> 的写死列宽，列宽回到内容驱动（行内样式需 !important 覆盖）。 */
+.eval-page:has(> .query-search-box):has(.eval-table) .report-table col {
+  width: auto !important;
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .table input[type="checkbox"] {
+  accent-color: var(--kj-color-brand);
+}
+
+/* 选择数量与对比分析：既有工具栏内信息区，右缘与表格外框对齐。 */
+.eval-page:has(> .query-search-box):has(.eval-table) .report-list-tools {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--kj-button-group-gap);
+  margin-left: auto;
+  color: var(--kj-color-text-secondary);
+  font-size: var(--kj-font-size-body);
+  line-height: var(--kj-line-height-body);
+  white-space: nowrap;
+}
+
+/* 单元格内既有装饰类收敛：ID 与状态标签不再额外偏移。 */
+.eval-page:has(> .query-search-box):has(.eval-table) .eval-table .inline-id {
+  margin-left: 0;
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .eval-table .type-pill,
+.eval-page:has(> .query-search-box):has(.eval-table) .eval-table .env-tag,
+.eval-page:has(> .query-search-box):has(.eval-table) .eval-table .status,
+.eval-page:has(> .query-search-box):has(.eval-table) .eval-table .tag {
+  margin-left: 0;
+}
+
+/* 空数据行沿用原有文案与居中结构，仅按说明文字排版（平台空态图资源未随包提供，保持原实现）。 */
+.eval-page:has(> .query-search-box):has(.eval-table) .table td.empty-cell,
+.eval-page:has(> .query-search-box):has(.eval-table) .table th.empty-cell {
+  color: var(--kj-color-text-annotation);
+  font-size: var(--kj-font-size-body);
+  line-height: var(--kj-line-height-body);
+  text-align: center;
+}
+
+/* 列宽驱动：每个列表指定一个“可变长内容列”吸收余量，其余列按内容自然收紧，
+   短列不因凑满整行而被拉宽（常规列表页 §7 列宽规范第 3 条）。
+   仅声明弹性（width:100%），不写死任何像素宽度。 */
+.eval-page:has(> .query-search-box):has(.eval-table) .dataset-list-table th:nth-child(2),
+.eval-page:has(> .query-search-box):has(.eval-table) .dataset-list-table td:nth-child(2),
+.eval-page:has(> .query-search-box):has(.eval-table) .metric-table th:nth-child(2),
+.eval-page:has(> .query-search-box):has(.eval-table) .metric-table td:nth-child(2),
+.eval-page:has(> .query-search-box):has(.eval-table) .trace-source-table th:nth-child(2),
+.eval-page:has(> .query-search-box):has(.eval-table) .trace-source-table td:nth-child(2),
+.eval-page:has(> .query-search-box):has(.eval-table) .task-table th:nth-child(1),
+.eval-page:has(> .query-search-box):has(.eval-table) .task-table td:nth-child(1),
+.eval-page:has(> .query-search-box):has(.eval-table) .report-table th:nth-child(3),
+.eval-page:has(> .query-search-box):has(.eval-table) .report-table td:nth-child(3) {
+  width: 100%;
+}
+
+/* =============================================================================
+   12. 窄视口（< 980px）
+   原型原有响应式规则会把“查询命令组”和“页面操作组”强制拉成 100% 宽，
+   导致工具栏变成三行。列表页改为保持原子组自然宽：只在原子组之间换行，
+   行间距 8px，页面主操作保持右侧。
+   ============================================================================= */
+@media (max-width: 980px) {
+  .eval-page:has(> .query-search-box):has(.eval-table) .query-search-actions,
+  .eval-page:has(> .query-search-box):has(.eval-table) .query-actions {
+    width: auto;
+    flex: 0 0 auto;
+  }
+
+  .eval-page:has(> .query-search-box):has(.eval-table) .query-actions {
+    margin-left: auto;
+  }
+
+  .eval-page:has(> .query-search-box):has(.eval-table) .query-primary {
+    row-gap: var(--kj-space-8);
+  }
+}
+
+/* =============================================================================
+   13. 省略与 Tooltip（常规列表页 §5 / §7；Tooltip §1.1-§4）
+       可变长列由内容承载元素负责单行省略；仅实际溢出时才提供浮层。
+   ============================================================================= */
+/* 名称链接：上限 260px（参考实现同名取值），超出省略。 */
+.eval-page:has(> .query-search-box):has(.eval-table) .table-primary-link,
+.eval-page:has(> .query-search-box):has(.eval-table) .table .link.table-primary-link {
+  display: inline-block;
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+/* 文本型可变长列：由 .cell-ellipsis 承载省略；上限沿用原型已登记的内容宽度（数据集 360 / 指标 320）。 */
+.eval-page:has(> .query-search-box):has(.eval-table) .cell-ellipsis {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .dataset-description-cell .cell-ellipsis {
+  max-width: 360px;
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .metric-description-cell .cell-ellipsis {
+  max-width: 320px;
+}
+
+/* 浮层：常规列表页固定 dataset-overflow-tooltip（Tooltip §1.1） */
+.dataset-overflow-tooltip {
+  position: fixed;
+  z-index: 1100;
+  display: none;
+  max-width: 640px;
+  max-height: 240px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: rgba(16, 24, 40, 0.94);
+  box-shadow: 0 8px 24px rgba(16, 24, 40, 0.16);
+  color: #ffffff;
+  font-size: 12px;
+  line-height: 1.5;
+  pointer-events: none;
+}
+
+.dataset-overflow-tooltip.is-open {
+  display: flex;
+}
+
+.dataset-overflow-tooltip__content {
+  max-height: 240px;
+  overflow: auto;
+  padding: 8px 12px;
+  overflow-wrap: anywhere;
+  pointer-events: auto;
+  overscroll-behavior: contain;
+}
+
+/* =============================================================================
+   14. 空状态（空状态 §1.1 / §3 / §4）
+       平台唯一图 100px 宽、图形与文案间距 8、行高 170、无背景边框投影。
+   ============================================================================= */
+.eval-page:has(> .query-search-box):has(.eval-table) .table td.empty-cell--empty {
+  height: 170px;
+  text-align: center;
+}
+
+/* 复位原型遗留的全局 .empty-state（38px 内边距、虚线边框、浅底板），
+   按空状态 §3「容器无背景、无边框、无圆角、无投影」。 */
+.eval-page:has(> .query-search-box):has(.eval-table) .empty-state {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--kj-space-8);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .empty-state img.empty-icon {
+  width: 100px;
+  height: auto;
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .empty-state img.empty-icon + span {
+  color: var(--kj-color-text-annotation);
+  font-size: var(--kj-font-size-body);
+  line-height: var(--kj-line-height-body);
+}
+
+/* =============================================================================
+   15. 操作轨道“更多”入口（表格与固定操作列 §3；分页与列表浮层 §4）
+       ··· 为三个 U+00B7，命中区 24×18，字形居中；更多菜单挂载页面顶层。
+   ============================================================================= */
+.eval-page:has(> .query-search-box):has(.eval-table) .more-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--kj-operation-more-target);
+  height: 18px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--kj-color-brand);
+  font-size: var(--kj-font-size-body);
+  line-height: var(--kj-line-height-body);
+  letter-spacing: normal;
+  cursor: pointer;
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .more-trigger:hover {
+  color: var(--kj-color-brand-hover);
+}
+
+/* 更多菜单：与下拉菜单同一套浮层表现（白底、方角、Popover 投影、选项高 32）。 */
+.eval-page:has(> .query-search-box):has(.eval-table) .more-menu {
+  position: fixed;
+  z-index: 1000;
+  padding: var(--kj-space-4) 0;
+  border: 1px solid var(--kj-color-border);
+  border-radius: var(--kj-radius-none);
+  background: var(--kj-color-surface);
+  box-shadow: var(--kj-shadow-popover);
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .more-menu .action-button,
+.eval-page:has(> .query-search-box):has(.eval-table) .more-menu .action-button--danger {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: var(--kj-control-height);
+  margin: 0;
+  padding: 0 var(--kj-space-12);
+  border: 0;
+  background: var(--kj-color-surface);
+  color: var(--kj-color-brand);
+  font-size: var(--kj-font-size-body);
+  font-weight: var(--kj-font-weight-regular);
+  line-height: var(--kj-line-height-body);
+  text-align: left;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .more-menu .action-button:hover,
+.eval-page:has(> .query-search-box):has(.eval-table) .more-menu .action-button--danger:hover {
+  background: var(--kj-color-bg-soft);
+  color: var(--kj-color-brand);
+}
+
+/* =============================================================================
+   16. 复选框（分页与列表浮层 §4.1；表单抽屉 §6.3）
+       15×15、白底、1px #d9dee8、方角；勾选品牌色 + 白对勾；
+       必须自定义渲染，禁止浏览器原生复选框外观与原生主题色。
+   ============================================================================= */
+.eval-page:has(> .query-search-box):has(.eval-table) .table input[type="checkbox"],
+.eval-page:has(> .query-search-box):has(.eval-table) .task-filter-option input[type="checkbox"] {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  border: 1px solid #d9dee8;
+  border-radius: var(--kj-radius-none);
+  background-color: var(--kj-color-surface);
+  background-image: none;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  /* 2026-11-05 用户指出「复选框都不居中，上下边距不一致」。
+     实测 44px 行内：checkbox 上边距 11.5px、下边距 17.5px，偏上 6px。
+     原因是 `appearance: none` 的 input 默认 `vertical-align: baseline`，
+     按文本基线对齐（基线下还有行盒的 descender 空间），不是按行盒居中。
+     → 改为 middle，与单元格 `vertical-align: middle` 配合，上下边距各 14.5px。
+     规范《分页与列表浮层》§4.1:51 只登记了尺寸/边框/圆角/勾选态，未约束对齐方式；
+     垂直居中是「表格行内控件」的通用要求，此处按视觉常识补。 */
+  vertical-align: middle;
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .table input[type="checkbox"]:hover,
+.eval-page:has(> .query-search-box):has(.eval-table) .task-filter-option input[type="checkbox"]:hover {
+  border-color: var(--kj-color-brand);
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .table input[type="checkbox"]:checked,
+.eval-page:has(> .query-search-box):has(.eval-table) .task-filter-option input[type="checkbox"]:checked {
+  border-color: var(--kj-color-brand);
+  background-color: var(--kj-color-brand);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath d='M1.6 5.2 4 7.6 8.4 2.8' fill='none' stroke='%23ffffff' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-position: center;
+  background-size: 10px 10px;
+  background-repeat: no-repeat;
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .table input[type="checkbox"]:focus-visible,
+.eval-page:has(> .query-search-box):has(.eval-table) .task-filter-option input[type="checkbox"]:focus-visible {
+  outline: 2px solid var(--kj-color-focus-halo);
+  outline-offset: 0;
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .table input[type="checkbox"]:disabled {
+  border-color: var(--kj-color-border);
+  background-color: var(--kj-color-bg-soft);
+  cursor: not-allowed;
+}
+
+/* =============================================================================
+   17. 下拉菜单（B6 §3.6-3.8；按钮与表单控件 §2；参考实现 .popover）
+       距触发器 4px、默认等宽、选项高 32、方角、1px 边框、Popover 投影；
+       Hover 弱背景，Selected 弱背景 + 品牌文字。
+   ============================================================================= */
+.eval-page:has(> .query-search-box):has(.eval-table) .popover {
+  position: fixed;
+  z-index: 1000;
+  display: block;
+  min-width: 96px;
+  padding: var(--kj-space-4) 0;
+  border: 1px solid var(--kj-color-border);
+  border-radius: var(--kj-radius-none);
+  background: var(--kj-color-surface);
+  box-shadow: var(--kj-shadow-popover);
+  font-size: var(--kj-font-size-body);
+  line-height: var(--kj-line-height-body);
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .popover__option {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: var(--kj-control-height);
+  min-height: var(--kj-control-height);
+  padding: 0 var(--kj-space-12);
+  border: 0;
+  background: var(--kj-color-surface);
+  color: var(--kj-color-text-primary);
+  font-size: var(--kj-font-size-body);
+  font-weight: var(--kj-font-weight-regular);
+  line-height: var(--kj-line-height-body);
+  text-align: left;
+  white-space: nowrap;
+  outline: none;
+  cursor: pointer;
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .popover__option:hover,
+.eval-page:has(> .query-search-box):has(.eval-table) .popover__option.is-active {
+  background: var(--kj-color-bg-soft);
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .popover__option.is-selected {
+  background: var(--kj-color-bg-soft);
+  color: var(--kj-color-brand);
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .popover__option:focus {
+  outline: none;
+}
+
+/* =============================================================================
+   L-B05 状态开关不得用 opacity 压浅文字
+   《常规列表页》§114：正文及其祖先节点 opacity 必须为 1，不得用 CSS opacity 压浅文字；
+   禁用态使用 --kj-color-text-disabled。合同 standard-list.json:136/412（blockingFailures）。
+   原型 styles.css:6524 写了 .status-switch.is-locked { opacity: .72 }（旧写法），此处收敛。
+   ============================================================================= */
+.eval-page:has(> .query-search-box):has(.eval-table) .status-switch,
+.eval-page:has(> .query-search-box):has(.eval-table) .status-switch.is-on,
+.eval-page:has(> .query-search-box):has(.eval-table) .status-switch.is-locked,
+.eval-page:has(> .query-search-box):has(.eval-table) .status-switch:disabled {
+  opacity: 1;
+}
+
+/* 锁定只是控件不可切换，状态文字仍须表达业务状态：
+   启用 = 成功色、禁用 = 次要文字色。不得因 disabled 把状态文字降级成禁用灰。 */
+.eval-page:has(> .query-search-box):has(.eval-table) .status-switch:disabled,
+.eval-page:has(> .query-search-box):has(.eval-table) .status-switch.is-locked {
+  cursor: not-allowed;
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .status-switch.is-on {
+  color: var(--kj-color-success);
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .status-switch:not(.is-on) {
+  color: var(--kj-color-text-secondary);
+}
+
+/* =============================================================================
+   L-B03 窄屏下报告页「对比分析」被裁切不可达
+   《常规列表页》§78「低于基准视口…只允许在原子组边界换行，行间距 8px；
+   不得自行换行、压缩或把横向滚动转移到页面根」。
+   原型 .query-search-box 带 overflow:auto，会把超出的工具组直接裁掉（无法滚动到）。
+   修法：在原子组边界（query-actions 之前）允许换行，取消裁切。
+   ============================================================================= */
+@media (max-width: 980px) {
+  .eval-page:has(> .query-search-box):has(.eval-table) .query-primary {
+    /* 关键：原型 styles.css 给 .query-primary 设了 min-width: max-content，
+       它会撑到 808px > 容器 629px，导致 flex-wrap 永远不触发。
+       必须同时解除 min-width，换行才会发生。 */
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    flex-wrap: wrap;
+    row-gap: var(--kj-space-8);
+  }
+
+  /* 工具组（已选 N / 对比分析）作为一个原子组整体换行，不被裁切 */
+  .eval-page:has(> .query-search-box):has(.eval-table) .report-list-tools {
+    order: 4;
+    flex: 0 0 auto;
+    margin-left: 0;
+  }
+
+  /* 页面操作组换到下一行右侧，保持「不可拆散」 */
+  .eval-page:has(> .query-search-box):has(.eval-table) .query-actions {
+    order: 5;
+    margin-left: auto;
+  }
+
+  /* 不再用 overflow:auto 裁掉内容 —— 换行后本身就放得下 */
+  .eval-page:has(> .query-search-box):has(.eval-table) .query-search-box {
+    overflow: visible;
+  }
+}
+
+/* =============================================================================
+   L-B24（2026-11-04）表格文字色：全部收敛到设计系统 Token
+   依据《常规列表页》§5 L114「正文实际渲染色必须等于 --kj-color-text-primary 的计算值」。
+
+   问题：trace-sources 的 ID 列用了原型 styles.css:5189 的 `.inline-id { color:#7b8794 }`
+        （非 Token）。其余 4 个列表页的 ID 要么是品牌色链接、要么是 text-primary，
+        只有这一页偏浅，属跨页不一致 + 非 Token 双违规。
+   ============================================================================= */
+.eval-page:has(> .query-search-box):has(.eval-table) .inline-id {
+  color: var(--kj-color-text-primary);
+}
+
+/* 隐患：原型 styles.css:702 给 .filter-unit / .section-head 容器设了 #344054（非 Token）。
+   当前可见文字都在子元素里、各自的 Token 正确，但容器色仍会被直接文本节点继承。
+   这里显式收敛，避免以后新增裸文本节点时漏出非 Token 色。 */
+.eval-page:has(> .query-search-box):has(.eval-table) .filter-unit {
+  color: var(--kj-color-text-secondary);
+}
+
+/* =============================================================================
+   L-B25（2026-11-04）分页结构统一后的样式补全
+   依据《分页与列表浮层》§2（触发器 96px）、§3（跳页输入框 40px）。
+   线上真实平台（ek-keenrag /vector 实测）：
+     每页条数 .kj-list-page-size-select 96×32，文字「10条/页」，7px CSS 三角
+     跳页 .kj-list-table__pagination-jump 92×32，gap 8，input 40×32
+   ============================================================================= */
+
+/* 每页条数触发器：宽 96px、高 Control Height、文字「N条/页」 */
+
+
+:is(.eval-page, .eval-page.dataset-detail-page, .eval-page.metric-detail-page, .eval-page.report-detail-page, .eval-page.trace-source-detail-page, .eval-page.evaluation-overview, .eval-page.dataset-form-page, .eval-page.metric-form-page, .eval-page.trace-source-form-page, .eval-page.dataset-edit-page, .eval-page.metric-edit-page) .table-pagination .table-pagination-jump input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+/* ==========================================================================
+   L-B25（2026-11-04）分页结构统一后的样式（列表页）
+   ========================================================================== */
+/* 每页条数触发器：宽 96px（分页与列表浮层 §2）。
+   不限列表作用域 —— 四层分页结构已统一，概览 / 表单 / 详情页同样命中。 */
+.eval-page:has(> .query-search-box):has(.eval-table) .table-pagination .page-size-select {
+  display: inline-flex !important;
+  flex: 0 0 96px;
+  width: 96px;
+  min-width: 96px;
+  height: var(--kj-control-height);
+  align-items: center;
+}
+
+.eval-page:has(> .query-search-box):has(.eval-table) .table-pagination .page-size-select .page-size__trigger {
+  width: 96px;
+  min-width: 96px;
+  padding: 0 var(--kj-input-select-padding-inline);
+}
+
+/* 跳页：前往 [input 40px] 页，控件间距 8px */
+/* 注意：本选择器加上 :has(.query-search-box) 后，概览页/表单页的跳页不会被命中，
+   故跳页样式改为不依赖列表页作用域，直接挂在 .table-pagination 下。 */
+.eval-page:has(> .query-search-box):has(.eval-table) .table-pagination .table-pagination-jump {
+  display: inline-flex !important;
+  align-items: center;
+  /* 原型与各层可能给子元素 gap 归零，分页 §1 要求控件间距 8px，此处强制 */
+  gap: var(--kj-pagination-control-gap) !important;
+  height: var(--kj-control-height);
+  color: var(--kj-color-text-secondary);
+  font-size: var(--kj-font-size-body);
+  line-height: var(--kj-line-height-body);
+  white-space: nowrap;
+}
+
+/* 特异性说明：原型 styles.css:6189 的规则是
+     .eval-page input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), …
+     { padding-left: calc(10px + .2em) !important }
+   带 3 个 :not()，特异性 0,4,1。这里必须给出同等或更高特异性 + !important 才能压回 8px。 */
+.eval-page .table-pagination .table-pagination-jump input.table-pagination-jump__input,
+.eval-page .table-pagination .table-pagination-jump input:not([type="checkbox"]):not([type="radio"]):not([type="file"]) {
+  width: 40px !important;
+  min-width: 40px;
+  height: var(--kj-control-height);
+  /* 四个方向都要显式声明：number 输入框的浏览器默认上下 padding 是 1px，
+     会被表单页 §5「不得小于 8px」判定为违规。高度已由 height 固定，垂直居中不受影响。 */
+  padding: 0 var(--kj-input-select-padding-inline) !important;
+  border: 1px solid var(--kj-color-border-strong);
+  border-radius: var(--kj-radius-none);
+  background: var(--kj-color-surface);
+  color: var(--kj-color-text-primary);
+  font-size: var(--kj-font-size-body);
+  line-height: var(--kj-line-height-body);
+  text-align: center;
+  outline: none;
+  box-shadow: none;
+}
+
+/* 跳页输入框 Focus：品牌边框 + Focus Halo，不产生位移（§3） */
+/* 跳页 Focus：品牌边框 + Focus Halo（分页与列表浮层 §3）。
+   原型 styles.css:5754-5758：
+     .eval-page input:not([type=checkbox]):not([type=radio]):focus { border-color:#5b8ff9 !important;
+       box-shadow: 0 0 0 3px rgba(91,143,249,.12) !important }
+   特异性 0,4,1 + !important。这里必须同特异性或更高 + !important 才能压回 Token。 */
+.eval-page.eval-page .table-pagination .table-pagination-jump input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):focus {
+  border-color: var(--kj-color-brand) !important;
+  outline: 2px solid var(--kj-color-focus-halo) !important;
+  outline-offset: 0;
+  box-shadow: none !important;
+  color: var(--kj-color-text-primary) !important;
+  transition: border-color 0.15s;
+}
+
+/* 非聚焦态：无投影。
+   ⚠ 这里**不能**写 `border` 简写 —— 简写会把 border-color 一起重置，
+      从而在后出现的规则里覆盖掉 :focus 的 border-color 设置（本次踩过的坑）。
+      只写宽度与样式，颜色交给 :focus 规则单独控制。 */
+.eval-page.eval-page .table-pagination .table-pagination-jump input:not([type="checkbox"]):not([type="radio"]):not([type="file"]) {
+  border-width: 1px;
+  border-style: solid;
+  border-color: var(--kj-color-border-strong);
+  box-shadow: none;
+  color: var(--kj-color-text-primary);
+}
+
+/* 去掉数字输入的浏览器原生上下箭头，保持纯矩形控件 */
+.eval-page:has(> .query-search-box):has(.eval-table) .table-pagination .table-pagination-jump input::-webkit-outer-spin-button,
+.eval-page:has(> .query-search-box):has(.eval-table) .table-pagination .table-pagination-jump input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+/* =============================================================================
+   L-B26（2026-11-04）顶部导航 + 左侧菜单：按线上平台标准收敛
+   线上实测来源：http://192.168.12.199/ai#/model-training/... （ek-keenrag 同平台）
+     #sidebar.page-aside      184×748、白底、border-right 1px rgb(227,230,235)
+     .el-menu-item            183×50、padding 0 16/32、line-height 50、font-size 12
+                              默认文字 rgb(48,49,51) = #303133
+                              选中文字 rgb(54,94,223) = --primary-color #365edf
+                              选中背景 rgb(245,247,253) = --primary-bg #f5f7fd
+     收起按钮                  高 50、上边框 1px #e5e6eb、文字 #606266
+
+   ⚠ 与设计系统登记的差异（用户 2026-11-04 裁决「线上」优先）：
+     规范 A2-token-calibration-workbench `STD-SIZE-SIDEBAR-ITEM-HEIGHT` 登记 48px，
+     线上实测 50px。用户明确要求「原型也要按线上的标准做」，故取 50px。
+     该偏离已登记，待回写规范。
+   ============================================================================= */
+
+/* ---------- 壳层 Token 作用域 ----------
+   设计系统 Token 目前只定义在 .eval-page（页面作用域）上，
+   顶部导航与左侧菜单在 .eval-page 之外，读不到任何 --kj-*，会退化成浏览器默认色。
+   这里给壳层根节点补齐菜单用到的 Token。值取 01-设计令牌/tokens.css。 */
+.app {
+  --kj-color-border: #e5e6eb;
+  --kj-color-border-strong: #dcdfe6;
+  --kj-color-brand: #365edf;
+  --kj-color-brand-hover: #244bd8;
+  --kj-color-text-primary: rgba(39, 48, 75, 0.85);
+  --kj-color-text-secondary: rgba(39, 48, 75, 0.65);
+  --kj-color-text-annotation: rgba(39, 48, 75, 0.45);
+  --kj-color-text-disabled: rgba(39, 48, 75, 0.35);
+  --kj-color-surface: #fff;
+  --kj-color-bg-soft: #f7f8fa;
+  --kj-color-focus-halo: rgba(54, 94, 223, 0.08);
+  --kj-space-8: 8px;
+  --kj-space-12: 12px;
+  --kj-space-16: 16px;
+  --kj-space-24: 24px;
+  --kj-font-size-body: 12px;
+  --kj-line-height-body: 18px;
+  --kj-font-weight-regular: 400;
+  --kj-radius-none: 0;
+  --kj-shadow-none: none;
+}
+
+/* ---------- 左侧菜单 ---------- */
+.sidebar {
+  border-right-color: var(--kj-color-border);
+}
+
+.sidebar .nav-menu {
+  /* 线上实测：菜单项 x=0、宽 183（= 侧栏 184 − 1px 右边框），选中底色通栏。
+     原型 styles.css:392-396 给 .nav-menu 设了 padding: 0 8px，
+     导致菜单项只有 167px、选中底色两侧留白 8px。此处去掉左右内边距。 */
+  padding: 0;
+}
+
+.sidebar .nav-item {
+  height: 50px;
+  gap: var(--kj-space-8);
+  padding: 0 var(--kj-space-16);
+  color: #303133;
+  font-size: var(--kj-font-size-body);
+  font-weight: var(--kj-font-weight-regular);
+  line-height: 50px;
+  border-radius: var(--kj-radius-none);
+}
+
+.sidebar .nav-item:hover {
+  color: var(--kj-color-brand);
+  background: #f5f7fd;
+}
+
+.sidebar .nav-item.active {
+  color: var(--kj-color-brand);
+  background: #f5f7fd;
+  font-weight: var(--kj-font-weight-regular);
+}
+
+.sidebar .nav-item:focus-visible {
+  outline: 2px solid var(--kj-color-focus-halo);
+  outline-offset: -2px;
+}
+
+/* 菜单图标 16×16（线上 .menu-icon 为 16×16，默认 annotation 色、选中品牌色） */
+.sidebar .nav-ico,
+.sidebar .nav-ico svg {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+  /* 面状图标：实心填充用 currentColor，禁止描边。
+     原型 styles.css:415-425 把 svg 设成 fill:none + stroke:currentColor（线状），
+     与线上平台的面状风格不符，此处覆盖。
+     ⚠ 图标内部的白色细节用内联 fill="#fff" 表达，不受此规则影响。 */
+  fill: currentColor;
+  stroke: none;
+}
+
+.sidebar .nav-ico {
+  color: var(--kj-color-text-secondary);
+}
+
+.sidebar .nav-item.active .nav-ico,
+.sidebar .nav-item:hover .nav-ico {
+  color: var(--kj-color-brand);
+}
+
+/* ---------- 收起菜单按钮 ---------- */
+.sidebar .nav-collapse {
+  height: 50px;
+  flex: 0 0 50px;
+  background: var(--kj-color-surface);
+  border-top: 1px solid var(--kj-color-border);
+  color: #606266;
+  font-size: var(--kj-font-size-body);
+  justify-content: center;
+  gap: var(--kj-space-8);
+  padding: 0 var(--kj-space-16);
+}
+
+/* 原型 styles.css:471-479 的 ::after 内容编码损坏（显示为乱码），改为正常箭头 */
+.sidebar .nav-collapse::after {
+  content: "\00AB";
+  position: absolute;
+  right: 23px;
+  color: #606266;
+  font-size: 16px;
+  line-height: 1;
+  z-index: 1;
+}
+
+.sidebar .nav-collapse:hover::after {
+  color: var(--kj-color-brand);
+}
+
+/* 收起按钮的圆角图标底块 → 直角（A1-C25 radius none） */
+.sidebar .nav-collapse::before {
+  border-radius: var(--kj-radius-none);
+  background: transparent;
+  box-shadow: none;
+}
+
+.sidebar .nav-collapse:hover::before {
+  background: transparent;
+}
+
+/* ---------- 顶部导航 ---------- */
+.topbar {
+  height: 50px;
+  border-bottom-color: var(--kj-color-border);
+}
+
+.waffle {
+  border-right-color: var(--kj-color-border);
+}
+
+.waffle::before {
+  background:
+    radial-gradient(circle, var(--kj-color-text-annotation) 2px, transparent 3px) 0 0 / 9px 9px;
+}
+
+/* =============================================================================
+   L-B27（2026-11-04）顶部导航左上角 / 右上角按黄金模板与线上收敛
+   黄金模板实测（01-golden-template/顶部导航样式.png，1440×51）：
+     · 左上角 waffle 区：x 0–48（宽 49px）、y 0–49（高 50px）、底色 rgb(247,248,250) = bg-soft
+     · 右侧 x≥49 起为纯白 rgb(255,255,255)，waffle 与品牌之间无竖分割线
+     · 右上角用户头像：20×20 圆形，底色 rgb(234,238,251)（品牌淡底），居中于 32px 命中区
+   ============================================================================= */
+
+/* 左上角 waffle：灰底铺满 49×50，不要分割线 */
+.topbar .waffle {
+  width: 49px;
+  height: 50px;
+  background: var(--kj-color-bg-soft);
+  border-right: 0;
+}
+
+/* 九宫格点阵：3×3、每点 4px、点间距 8px、总宽 20px，在 49×50 内居中
+   黄金模板实测（顶部导航样式.png）：
+     x 位置 15-18 / 23-26 / 31-34（点宽 4px，中心距 8px）
+     y 位置 16-19 / 24-27 / 32-35
+   原实现用 21×21 + 9px 网格，只能放下 2×2 多一点、第三行第三列被裁掉。 */
+.topbar .waffle::before {
+  content: "";
+  width: 20px;
+  height: 20px;
+  background-image:
+    radial-gradient(circle at 2px 2px, var(--kj-color-text-annotation) 2px, transparent 2.5px);
+  background-size: 8px 8px;
+  background-repeat: repeat;
+  background-position: 0 0;
+}
+
+/* 右上角用户头像：20×20 圆形 + 品牌淡底 */
+.topbar .user-avatar,
+.topbar .top-user-menu .avatar,
+.topbar .top-user-menu > span:first-child {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #eaeefb;
+  color: var(--kj-color-brand);
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 20px;
+}
+
+/* 顶部右侧操作区：控件间距 8px，右内边距 16px（与模板右边距一致） */
+.topbar .top-actions {
+  gap: var(--kj-space-8);
+  padding-right: var(--kj-space-16);
+}
+
+/* =============================================================================
+   L-B30（2026-11-05）全局提示 STD-COMP-GLOBAL-NOTICE —— 按黄金模板 + 线上重做
+   改前：深色胶囊（rgba(31,42,68,.92) 底 + 白字）固定底部 —— 与规范和线上都不符。
+   改后：白底卡片 + 左侧实心圆形状态图标 + 深色文字，顶部居中。
+
+   数值来源（CASE-001 训推后端.html:1167-1191，与 A3 登记口径一致）：
+     top 36px / 高 32px / 字号 12px / 内边距 0 12px / gap 8px
+     背景 #fff / 边框 1px #E3E6EB / 投影 0 4px 14px rgba(29,33,41,.12)
+   语义图标色取 Token（与黄金模板实测一致）：
+     info  #365edf、success #30bd82、warning #ffb61f、error #e94c35
+
+   ⚠ 圆角：CASE 与线上均为 4px；A3-EV-019 记「引用 STD-RADIUS-GLOBAL=0px」。
+     此处按线上取 4px，冲突待回写登记。
+   ============================================================================= */
+.toast {
+  position: fixed;
+  top: 36px;
+  /* 原型 styles.css:4006 有 bottom: 76px；top 与 bottom 同时存在会把卡片拉满全屏，必须复位 */
+  bottom: auto;
+  left: 50%;
+  z-index: 100;
+  display: none;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: calc(100vw - 48px);
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid #e3e6eb;
+  border-radius: 4px;
+  background: var(--kj-color-surface, #fff);
+  box-shadow: 0 4px 14px rgba(29, 33, 41, 0.12);
+  color: var(--kj-color-text-primary, rgba(39, 48, 75, 0.85));
+  font-size: var(--kj-font-size-body, 12px);
+  line-height: var(--kj-line-height-body, 18px);
+  text-align: left;
+  transform: translateX(-50%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.16s ease, transform 0.16s ease;
+}
+
+/* 覆盖原型 styles.css:4003 的深色胶囊定位与配色 */
+.toast.show {
+  display: flex;
+  opacity: 1;
+  transform: translateX(-50%);
+}
+
+.toast__icon {
+  display: block;
+  flex: 0 0 14px;
+  width: 14px;
+  height: 14px;
+  fill: currentColor;
+}
+
+.toast__body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* 语义色：图标与文字同色（CASE `.toast.error { color: var(--danger) }` 口径） */
+.toast--info .toast__icon { color: var(--kj-color-info, #365edf); }
+.toast--success .toast__icon { color: var(--kj-color-success, #30bd82); }
+.toast--warning .toast__icon { color: var(--kj-color-warning, #ffb61f); }
+.toast--error .toast__icon,
+.toast--error .toast__body { color: var(--kj-color-danger, #e94c35); }

@@ -17,6 +17,7 @@ API_PORT="${SMOKE_API_PORT:-3000}"
 WEB_PORT="${SMOKE_WEB_PORT:-4173}"
 KEEP="${SMOKE_KEEP:-0}"
 BACKEND_URL="${SMOKE_BACKEND_URL:-}"
+# SMOKE_PAGE: page path after the origin, e.g. "#/metrics" (default: the root page)
 mkdir -p "$OUT"
 log() { echo "[smoke] $(date -u +%H:%M:%S) $*"; }
 started=""
@@ -104,7 +105,7 @@ if [ -z "${SMOKE_CHROMIUM:-}${AGENTFLOW_CHROMIUM:-}" ]; then
   shell="$(ls -d "${PLAYWRIGHT_BROWSERS_PATH:-$HOME/.cache/ms-playwright}"/chromium_headless_shell-*/chrome-linux/headless_shell 2>/dev/null | tail -1)"
   [ -n "$shell" ] && ensure_browser_libs "$shell"
 fi
-NODE_PATH="$PW/node_modules" node "$HERE/smoke.mjs" "http://127.0.0.1:$WEB_PORT/" "$OUT"
+NODE_PATH="$PW/node_modules" node "$HERE/smoke.mjs" "http://127.0.0.1:$WEB_PORT/${SMOKE_PAGE:-}" "$OUT"
 rc=$?
 
 # 4. where a human can open the live page

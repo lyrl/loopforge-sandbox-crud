@@ -1,0 +1,40 @@
+.evaluation-overview { width: 100%; max-width: none; color: #344054; }
+.evaluation-overview .page-head { margin-bottom: 20px; }
+.overview-filter { display: flex; align-items: center; flex-wrap: wrap; gap: 14px 20px; padding: 16px 0; }
+.overview-filter > label { display: flex; align-items: center; gap: 12px; font-size: 13px; white-space: nowrap; }
+.overview-filter .form-control { height: 32px; width: 136px; min-width: 0; }
+.overview-filter .overview-range-select { width: 112px; }
+.overview-date-range { display: flex; align-items: center; gap: 10px; color: #98a2b3; font-size: 12px; }
+.overview-date-range .form-control { width: 150px; font-family: inherit; }
+.overview-filter-actions { display: flex; gap: 8px; }
+.overview-statistics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid #eaecf0; border-radius: 4px; margin-bottom: 26px; padding: 20px 0; }
+.overview-stat { display: block; min-width: 0; padding: 0 24px; border: 0; border-right: 1px solid #eaecf0; background: #fff; text-align: left; font-family: inherit; }
+.overview-stat:last-child { border-right: 0; }
+button.overview-stat { cursor: pointer; }
+button.overview-stat:hover .overview-stat-label { color: #365edf; }
+.overview-stat-label { display: block; color: #667085; font-size: 13px; }
+.overview-stat-value { display: flex; align-items: baseline; gap: 7px; margin: 12px 0 10px; }
+.overview-stat-value strong { color: #27304b; font-size: 30px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
+.overview-stat-value > span { color: #98a2b3; font-size: 12px; }
+.overview-stat.is-success .overview-stat-value strong { color: #00a870; }
+.overview-stat.is-danger .overview-stat-value strong { color: #d95562; }
+.overview-stat-note { color: #98a2b3; font-size: 12px; line-height: 1.6; }
+.overview-charts { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: 30px; margin-bottom: 28px; padding: 0 0 22px; border-bottom: 1px solid #eaecf0; }
+.overview-chart-section { min-width: 0; }
+.overview-chart-section:first-child { padding-right: 30px; border-right: 1px solid #eaecf0; }
+.overview-section-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 26px; margin-bottom: 16px; }
+.overview-section-heading h2 { flex: 0 0 auto; margin: 0; color: #344054; font-size: 14px; font-weight: 600; }
+.overview-heading-group > span { color: #98a2b3; font-size: 12px; line-height: 1.6; }
+.overview-heading-group { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; min-width: 0; }
+.overview-chart { height: 280px; width: 100%; min-width: 0; }
+.overview-chart-loading, .overview-chart-empty { display: flex; justify-content: center; align-items: center; min-height: 280px; color: #98a2b3; font-size: 12px; }
+.overview-chart-empty { flex-direction: column; gap: 10px; background: #fff; }
+.overview-chart-empty b { color: #667085; font-size: 13px; font-weight: 400; }
+.evaluation-overview .table.overview-records-table { min-width: 1227px; table-layout: fixed; }
+.evaluation-overview .table th, .evaluation-overview .table td { text-align: left; font-size: 12px; }
+.evaluation-overview .table td { overflow: hidden; text-overflow: ellipsis; }
+.evaluation-overview .table-primary-link { max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; }
+.overview-record-filter { max-width: 620px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.overview-records { scroll-margin-top: 20px; }
+@media (max-width: 1200px) { .overview-charts { grid-template-columns: minmax(0, 1fr); gap: 24px; } .overview-chart-section:first-child { padding-right: 0; padding-bottom: 24px; border-right: 0; border-bottom: 1px solid #eaecf0; } .overview-stat { padding: 0 16px; } }
+@media (max-width: 760px) { .overview-statistics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 0; } .overview-stat:nth-child(2) { border-right: 0; } .overview-section-heading { align-items: flex-start; flex-wrap: wrap; } .overview-filter { gap: 12px; } }

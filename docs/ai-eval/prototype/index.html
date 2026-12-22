@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AI评测中心</title>
+    <link rel="stylesheet" href="./styles.css?v=f7fdb5b5" />
+    <link rel="stylesheet" href="./styles/metric-evaluator-detail.css?v=b22d755c" />
+    <link rel="stylesheet" href="./styles/task-runs.css?v=546af1cb" />
+    <link rel="stylesheet" href="./styles/task-versions.css?v=a26b122b" />
+    <link rel="stylesheet" href="./styles/reports.css?v=baf8f1b1" />
+    <link rel="stylesheet" href="./styles/report-comparison.css?v=f984dbcc" />
+    <link rel="stylesheet" href="./styles/report-evidence.css?v=797899c5" />
+    <link rel="stylesheet" href="./styles/overview.css?v=77321581" />
+
+    <!-- ==========================================================================
+         设计系统标准层（按模板分工，各自作用域互不重叠）
+         · list-standard.css     → 常规列表页 B6-TPL-STD-001（5 个列表路由）
+         · detail-standard.css   → 独立详情页 B6-TPL-STD-004
+         · form-standard.css     → 表单页     B6-TPL-STD-003
+         · overview-standard.css → 监控概览   B6-TPL-STD-005
+         每层均以页面类 / :has() 收窄作用域，禁止跨模板泄漏。
+         ========================================================================== -->
+    <link rel="stylesheet" href="./styles/list-standard.css?v=36220bb2" />
+    <link rel="stylesheet" href="./styles/detail-standard.css?v=f5795e54" />
+    <link rel="stylesheet" href="./styles/form-standard.css?v=3114ab94" />
+    <link rel="stylesheet" href="./styles/overview-standard.css?v=0817a234" />
+  </head>
+  <body>
+    <div id="app"></div>
+    <script src="./scripts/core/ui.js?v=09caf95c"></script>
+    <script src="./scripts/core/shell.js?v=9590655a"></script>
+    <script src="./scripts/core/runtime.js?v=9dd8fb68"></script>
+    <!-- 列表页 DOM 增强层（只重建视觉结构，不改业务逻辑；作用域内自检，非列表页不做任何事） -->
+    <script src="./scripts/shared/list-enhance.js?v=3c1e59b6"></script>
+    <script src="./scripts/shared/overview-enhance.js?v=b9bd1f27"></script>
+    <script src="./scripts/shared/evaluation-assets.js?v=c4025815" data-eval-module="./scripts/shared/evaluation-assets.js"></script>
+    <script src="./scripts/shared/version-history.js?v=15ed0170" data-eval-module="./scripts/shared/version-history.js"></script>
+    <script src="./scripts/modules/tasks.js?v=b4caaafb" data-eval-module="./scripts/modules/tasks.js"></script>
+    <script src="./scripts/modules/task-runs.js?v=28610a8c" data-eval-module="./scripts/modules/task-runs.js"></script>
+    <script src="./scripts/modules/task-versions.js?v=bb32b3f5" data-eval-module="./scripts/modules/task-versions.js"></script>
+    <script src="./scripts/shared/report-samples.js?v=1406e1f2" data-eval-module="./scripts/shared/report-samples.js"></script>
+    <script src="./scripts/shared/report-data.js?v=7cd154e7" data-eval-module="./scripts/shared/report-data.js"></script>
+    <script src="./scripts/shared/evaluation-activity.js?v=f251a43b" data-eval-module="./scripts/shared/evaluation-activity.js"></script>
+    <script src="./scripts/shared/report-comparison.js?v=7d1167e9" data-eval-module="./scripts/shared/report-comparison.js"></script>
+  </body>
+</html>

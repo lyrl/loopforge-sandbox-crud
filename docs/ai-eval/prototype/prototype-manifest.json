@@ -1,0 +1,373 @@
+{
+  "name": "AI评测中心原型",
+  "version": "v1",
+  "entry": "index.html",
+  "routing": "hash",
+  "architecture": "route-scoped-lazy-loading",
+  "capabilities": [
+    "运行快照保留 Agent 对象版本、任务版本和评测记录",
+    "评测指标当前规则管理：无版本记录；单项评分原因在评测报告中展示",
+    "评测任务、运行进度、实时指标、失败样本与运行日志",
+    "Trace / 数据集二选一的样本筛选、采样与字段映射",
+    "Trace 执行明细、会话统计、工具调用、Token 与异常证据",
+    "评测报告通过、部分通过、不通过结论与异常复测闭环",
+    "数据集的可复用资产与版本快照管理"
+  ],
+  "notes": "当前设计基线：五个一级菜单；数据集仅支持本地 Excel/CSV；指标只维护当前有效评测规则；健康度任务按 Agent 唯一绑定；自定义任务使用两步配置；运行状态为待运行、运行中、已完成、已失败；报告对比仅高亮较高分，不计算分差。",
+  "components": {
+    "evaluation-overview": "scripts/modules/overview.js",
+    "overview-echarts": "scripts/modules/overview-charts.js",
+    "metric-rules": "scripts/modules/metrics-0821.js",
+    "task-basic-information": "scripts/modules/task-form.js",
+    "task-basic-information-table": "scripts/modules/task-basic-info.js",
+    "task-run-ledger": "scripts/modules/task-runs.js",
+    "task-run-failure-dialog": "scripts/modules/task-runs.js#showFailure",
+    "task-configuration-versions": "scripts/modules/task-versions.js",
+    "evaluation-reports": "scripts/modules/reports.js",
+    "report-comparison": "scripts/modules/analysis.js",
+    "report-selector": "scripts/modules/report-picker.js",
+    "report-problem-evidence": "scripts/modules/report-evidence.js",
+    "report-download": "scripts/modules/report-download.js",
+    "report-pdf-export": "scripts/modules/report-pdf.js"
+  },
+  "styles": {
+    "evaluation-overview": "styles/overview.css",
+    "base": "styles.css",
+    "enhancements": "styles.css#0821-evaluation-center-enhancements",
+    "task-run-ledger": "styles/task-runs.css",
+    "task-configuration-versions": "styles/task-versions.css",
+    "evaluation-reports": "styles/reports.css",
+    "report-comparison": "styles/report-comparison.css",
+    "report-problem-evidence": "styles/report-evidence.css"
+  },
+  "interactions": {
+    "overview-time-type-filter-and-drill": "scripts/modules/overview.js",
+    "overview-chart-lifecycle": "scripts/modules/overview-charts.js",
+    "metric-rule-management": "scripts/modules/metrics-0821.js",
+    "edit-task-object-lock": "scripts/modules/task-form.js",
+    "task-run-lifecycle": "scripts/modules/task-runs.js",
+    "task-run-instance-stop": "scripts/modules/tasks.js#stopTask",
+    "task-run-failure-details": "scripts/modules/task-runs.js#showFailure",
+    "task-version-compare-and-rollback": "scripts/modules/task-versions.js",
+    "task-edit-change-description": "scripts/modules/tasks.js#saveTaskEdit",
+    "report-search-navigation-and-compare": "scripts/modules/reports.js",
+    "report-evidence-drawer": "scripts/modules/report-evidence.js",
+    "report-list-comparison": "scripts/shared/report-comparison.js",
+    "choose-comparison-report": "scripts/modules/report-picker.js#open",
+    "unique-health-task-per-agent": "scripts/modules/tasks.js#healthTaskBoundToObject",
+    "download-offline-report": "scripts/modules/report-download.js#download"
+  },
+  "fileMetrics": {
+    "scripts/core/runtime.js": {
+      "lines": 108,
+      "status": "ok",
+      "updatedAt": "2026-10-19T12:47:55.742513+00:00",
+      "recommendedAction": "可继续增量修改"
+    },
+    "scripts/core/shell.js": {
+      "lines": 38,
+      "status": "ok",
+      "updatedAt": "2026-10-19T10:22:42.896142+00:00",
+      "recommendedAction": "可继续增量修改"
+    },
+    "scripts/shared/evaluation-assets.js": {
+      "lines": 140,
+      "status": "ok",
+      "updatedAt": "2026-10-16T04:12:18.336886+00:00",
+      "recommendedAction": "可继续增量修改"
+    },
+    "scripts/modules/metrics-0821.js": {
+      "lines": 124,
+      "status": "ok",
+      "updatedAt": "2026-10-21T08:41:17.240806+00:00",
+      "recommendedAction": "可继续增量修改"
+    },
+    "scripts/modules/tasks-0821.js": {
+      "lines": 41,
+      "status": "ok",
+      "updatedAt": "2026-10-19T11:21:00.241233+00:00",
+      "recommendedAction": "可继续增量修改"
+    },
+    "scripts/modules/tasks.js": {
+      "lines": 1199,
+      "status": "must-split",
+      "updatedAt": "2026-10-19T11:36:10.162360+00:00",
+      "recommendedAction": "优先拆分或抽配置/组件"
+    },
+    "styles.css": {
+      "lines": 7603,
+      "status": "must-split",
+      "updatedAt": "2026-10-21T08:41:17.240806+00:00",
+      "recommendedAction": "优先拆分或抽配置/组件"
+    },
+    "tests/route-load-smoke.test.js": {
+      "lines": 534,
+      "status": "ok",
+      "updatedAt": "2026-10-19T11:32:12.509802+00:00",
+      "recommendedAction": "可继续增量修改"
+    },
+    "scripts/modules/config-datasets.js": {
+      "lines": 366,
+      "status": "ok",
+      "updatedAt": "2026-10-16T04:12:18.336886+00:00",
+      "recommendedAction": "可继续增量修改"
+    },
+    "scripts/modules/analysis.js": {
+      "lines": 102,
+      "status": "ok",
+      "updatedAt": "2026-10-21T08:04:24.506575+00:00",
+      "recommendedAction": "可继续增量修改"
+    },
+    "scripts/modules/trace-sources.js": {
+      "lines": 112,
+      "status": "ok",
+      "updatedAt": "2026-10-14T09:42:01.955216+00:00",
+      "recommendedAction": "可继续增量修改"
+    },
+    "scripts/modules/overview.js": {
+      "lines": 88,
+      "status": "ok",
+      "updatedAt": "2026-10-21T08:04:24.506575+00:00",
+      "recommendedAction": "可继续增量修改"
+    },
+    "scripts/core/ui.js": {
+      "lines": 297,
+      "status": "ok",
+      "updatedAt": "2026-10-19T07:10:08.626511+00:00",
+      "recommendedAction": "可继续增量修改"
+    },
+    "scripts/modules/task-form.js": {
+      "lines": 56,
+      "status": "ok",
+      "updatedAt": "2026-10-21T08:04:24.506575+00:00",
+      "recommendedAction": "可继续增量修改"
+    },
+    "tests/task-form.test.js": {
+      "lines": 236,
+      "status": "ok",
+      "updatedAt": "2026-10-19T09:24:00.507977+00:00",
+      "recommendedAction": "可继续增量修改"
+    },
+    "scripts/modules/task-basic-info.js": {
+      "lines": 34,
+      "status": "ok",
+      "updatedAt": "2026-10-21T08:04:24.506575+00:00",
+      "recommendedAction": "可继续增量修改"
+    },
+    "scripts/modules/task-runs.js": {
+      "lines": 192,
+      "status": "ok",
+      "updatedAt": "2026-10-21T08:04:24.506575+00:00",
+      "recommendedAction": "可继续增量修改"
+    },
+    "styles/task-runs.css": {
+      "lines": 23,
+      "status": "ok",
+      "updatedAt": "2026-10-21T08:04:24.506575+00:00",
+      "recommendedAction": "可继续增量修改"
+    },
+    "index.html": {
+      "lines": 31,
+      "status": "ok",
+      "updatedAt": "2026-10-21T08:04:24.506575+00:00",
+      "recommendedAction": "可继续增量修改"
+    },
+    "tests/task-run-records.test.js": {
+      "lines": 229,
+      "status": "ok",
+      "updatedAt": "2026-10-19T11:21:00.241233+00:00",
+      "recommendedAction": "可继续增量修改"
+    },
+    "scripts/modules/task-versions.js": {
+      "lines": 249,
+      "status": "ok",
+      "updatedAt": "2026-10-21T08:04:24.506575+00:00",
+      "recommendedAction": "可继续增量修改"
+    },
+    "styles/task-versions.css": {
+      "lines": 33,
+      "status": "ok",
+      "updatedAt": "2026-10-21T08:04:24.506575+00:00",
+      "recommendedAction": "可继续增量修改"
+    },
+    "tests/task-versions.test.js": {
+      "lines": 278,
+      "status": "ok",
+      "updatedAt": "2026-10-19T09:21:27.723163+00:00",
+      "recommendedAction": "可继续增量修改"
+    },
+    "scripts/modules/reports.js": {
+      "lines": 176,
+      "status": "ok",
+      "updatedAt": "2026-10-21T08:04:24.506575+00:00",
+      "recommendedAction": "可继续增量修改"
+    },
+    "scripts/shared/report-data.js": {
+      "lines": 74,
+      "status": "ok",
+      "updatedAt": "2026-10-21T08:04:24.506575+00:00",
+      "recommendedAction": "可继续增量修改"
+    },
+    "styles/reports.css": {
+      "lines": 31,
+      "status": "ok",
+      "updatedAt": "2026-10-21T08:04:24.506575+00:00",
+      "recommendedAction": "可继续增量修改"
+    },
+    "tests/reports.test.js": {
+      "lines": 235,
+      "status": "ok",
+      "updatedAt": "2026-10-20T03:41:53.965714+00:00",
+      "recommendedAction": "可继续增量修改"
+    },
+    "scripts/shared/report-samples.js": {
+      "lines": 57,
+      "status": "ok",
+      "updatedAt": "2026-10-21T08:04:24.506575+00:00",
+      "recommendedAction": "可继续增量修改"
+    },
+    "scripts/shared/report-comparison.js": {
+      "lines": 79,
+      "status": "ok",
+      "updatedAt": "2026-10-21T08:04:24.506575+00:00",
+      "recommendedAction": "可继续增量修改"
+    },
+    "scripts/modules/report-evidence.js": {
+      "lines": 76,
+      "status": "ok",
+      "updatedAt": "2026-10-21T08:04:24.506575+00:00",
+      "recommendedAction": "可继续增量修改"
+    },
+    "styles/report-comparison.css": {
+      "lines": 58,
+      "status": "ok",
+      "updatedAt": "2026-10-21T08:04:24.506575+00:00",
+      "recommendedAction": "可继续增量修改"
+    },
+    "styles/report-evidence.css": {
+      "lines": 15,
+      "status": "ok",
+      "updatedAt": "2026-10-21T08:04:24.506575+00:00",
+      "recommendedAction": "可继续增量修改"
+    },
+    "tests/report-comparison.test.js": {
+      "lines": 222,
+      "status": "ok",
+      "updatedAt": "2026-10-20T11:24:44.824259+00:00",
+      "recommendedAction": "可继续增量修改"
+    },
+    "tests/report-evidence.test.js": {
+      "lines": 115,
+      "status": "ok",
+      "updatedAt": "2026-10-19T10:22:42.896142+00:00",
+      "recommendedAction": "可继续增量修改"
+    },
+    "tests/health-task-binding.test.js": {
+      "lines": 156,
+      "status": "ok",
+      "updatedAt": "2026-10-19T11:21:00.241233+00:00",
+      "recommendedAction": "可继续增量修改"
+    },
+    "scripts/modules/report-download.js": {
+      "lines": 59,
+      "status": "ok",
+      "updatedAt": "2026-10-21T08:04:24.506575+00:00",
+      "recommendedAction": "可继续增量修改"
+    },
+    "tests/report-download.test.js": {
+      "lines": 151,
+      "status": "ok",
+      "updatedAt": "2026-10-19T11:45:22.226173+00:00",
+      "recommendedAction": "可继续增量修改"
+    },
+    "scripts/modules/report-pdf.js": {
+      "lines": 179,
+      "status": "ok",
+      "updatedAt": "2026-10-21T08:04:24.506575+00:00",
+      "recommendedAction": "可继续增量修改"
+    },
+    "tests/report-pdf.test.js": {
+      "lines": 71,
+      "status": "ok",
+      "updatedAt": "2026-10-19T11:45:22.226173+00:00",
+      "recommendedAction": "可继续增量修改"
+    },
+    "scripts/modules/report-picker.js": {
+      "lines": 87,
+      "status": "ok",
+      "updatedAt": "2026-10-21T08:04:24.506575+00:00",
+      "recommendedAction": "可继续增量修改"
+    },
+    "scripts/modules/overview-charts.js": {
+      "lines": 94,
+      "status": "ok",
+      "updatedAt": "2026-10-21T08:04:24.506575+00:00",
+      "recommendedAction": "可继续增量修改"
+    },
+    "scripts/shared/overview-data.js": {
+      "lines": 75,
+      "status": "ok",
+      "updatedAt": "2026-10-21T08:04:24.506575+00:00",
+      "recommendedAction": "可继续增量修改"
+    },
+    "scripts/shared/evaluation-activity.js": {
+      "lines": 57,
+      "status": "ok",
+      "updatedAt": "2026-10-21T08:04:24.506575+00:00",
+      "recommendedAction": "可继续增量修改"
+    },
+    "styles/overview.css": {
+      "lines": 40,
+      "status": "ok",
+      "updatedAt": "2026-10-21T08:04:24.506575+00:00",
+      "recommendedAction": "可继续增量修改"
+    },
+    "tests/overview-data.test.js": {
+      "lines": 52,
+      "status": "ok",
+      "updatedAt": "2026-10-20T11:52:35.874592+00:00",
+      "recommendedAction": "可继续增量修改"
+    },
+    "tests/overview.test.js": {
+      "lines": 122,
+      "status": "ok",
+      "updatedAt": "2026-10-20T12:12:08.466744+00:00",
+      "recommendedAction": "可继续增量修改"
+    },
+    "ARCHITECTURE.md": {
+      "lines": 56,
+      "status": "ok",
+      "updatedAt": "2026-10-21T07:40:01.815367+00:00",
+      "recommendedAction": "可继续增量修改"
+    },
+    "TODO.md": {
+      "lines": 21,
+      "status": "ok",
+      "updatedAt": "2026-10-21T07:40:01.815367+00:00",
+      "recommendedAction": "可继续增量修改"
+    },
+    "原型说明.md": {
+      "lines": 36,
+      "status": "ok",
+      "updatedAt": "2026-10-21T07:40:01.815367+00:00",
+      "recommendedAction": "可继续增量修改"
+    },
+    "设计约定.md": {
+      "lines": 28,
+      "status": "ok",
+      "updatedAt": "2026-10-21T07:40:01.815367+00:00",
+      "recommendedAction": "可继续增量修改"
+    }
+  },
+  "fileMetricsUpdatedAt": "2026-10-21T08:41:17.240806+00:00",
+  "data": {
+    "overview-statistics": "scripts/shared/overview-data.js",
+    "recent-evaluation-examples": "scripts/shared/evaluation-activity.js",
+    "task-run-history": "scripts/modules/task-runs.js#seedHistory",
+    "task-version-examples": "scripts/modules/task-versions.js#seedExamples",
+    "task-trace-version-examples": "scripts/modules/task-versions.js#seedTraceExamples",
+    "execution-report-results": "scripts/shared/report-data.js",
+    "report-sample-evidence": "scripts/shared/report-samples.js",
+    "report-comparison-rules": "scripts/shared/report-comparison.js"
+  }
+}

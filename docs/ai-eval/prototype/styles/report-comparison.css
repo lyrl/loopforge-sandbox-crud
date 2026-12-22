@@ -1,0 +1,58 @@
+.report-comparison-page { width: 100%; max-width: none; }
+.report-comparison-controls { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; gap: 16px; margin-bottom: 24px; }
+.report-comparison-actions { flex-shrink: 0; display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
+.report-comparison-score { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; padding: 20px 0; margin-bottom: 20px; border-top: 1px solid #eaecf0; border-bottom: 1px solid #eaecf0; }
+.report-comparison-score > div { min-width: 0; padding: 0 28px; border-right: 1px solid #eaecf0; }
+.report-comparison-score > div:first-child { padding-left: 0; }
+.report-comparison-score > div:last-child { border-right: 0; }
+.report-comparison-score span { display: block; margin-bottom: 8px; color: #667085; font-size: 13px; }
+.report-comparison-score small { display: block; margin: -4px 0 7px; color: #98a2b3; font-size: 11px; }
+.report-comparison-score b { color: #344054; font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.report-comparison-score .score-higher { background: #f0fbf6; }
+.report-comparison-score .score-higher b { color: #087443; }
+.report-comparison-score .score-higher small { color: #087443; font-weight: 500; }
+.report-comparison-metrics-table td.score-higher { background: #f0fbf6; color: #087443; font-weight: 600; }
+.report-comparison-conclusion { margin-bottom: 20px; }
+.report-comparison-markdown { color: #344054; font-size: 14px; line-height: 1.8; }
+.report-comparison-markdown strong { color: #1d2939; font-weight: 600; }
+.report-comparison-only em { min-width: 18px; padding: 1px 5px; border-radius: 10px; background: #f2f4f7; color: #667085; font-size: 11px; font-style: normal; text-align: center; }
+.report-comparison-links { display: flex; gap: 16px; }
+.report-comparison-only { display: inline-flex; align-items: center; gap: 6px; color: #667085; font-size: 13px; font-weight: 400; }
+.eval-page .table.report-comparison-context-table, .eval-page .table.report-comparison-metrics-table { width: 100%; table-layout: fixed; min-width: 800px; }
+.eval-page .table.report-comparison-context-table col:first-child, .eval-page .table.report-comparison-metrics-table col:first-child { width: 160px; }
+.eval-page .table.report-comparison-context-table col:nth-child(2), .eval-page .table.report-comparison-context-table col:nth-child(3), .eval-page .table.report-comparison-metrics-table col:nth-child(2), .eval-page .table.report-comparison-metrics-table col:nth-child(3) { width: auto; }
+.eval-page .table.report-comparison-context-table th, .eval-page .table.report-comparison-context-table td { padding: 10px 14px; white-space: normal; overflow-wrap: anywhere; vertical-align: middle; }
+.report-comparison-context-table tbody th { color: #667085; background: #f8fafc; font-weight: 400; }
+.report-comparison-context-table .is-different td { background: #f5f9ff; }
+.eval-page .table.report-comparison-metrics-table td { padding: 12px 14px; white-space: normal; overflow-wrap: anywhere; vertical-align: middle; }
+.report-comparison-page [hidden] { display: none !important; }
+@media (max-width: 1000px) { .report-comparison-controls { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+@media (max-width: 640px) { .report-comparison-controls { grid-template-columns: minmax(0, 1fr); } .report-comparison-score { justify-content: space-between; gap: 12px; } .report-comparison-score b { font-size: 24px; } }
+
+.eval-page .table.report-comparison-context-table tbody tr:hover { background: transparent; }
+.eval-page .table.report-comparison-context-table tbody tr:hover td { border-color: #eaecf0; }
+
+.report-comparison-selection { min-width: 0; border: 1px solid #e4e7ec; border-radius: 3px; padding: 18px 20px; }
+.report-comparison-selection-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; color: #344054; font-size: 14px; }
+.report-comparison-run { margin: 0 0 14px; font-size: 14px; overflow-wrap: anywhere; text-align: left; }
+.report-comparison-summary { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px 24px; margin: 0; font-size: 13px; }
+.report-comparison-summary > div { display: flex; align-items: flex-start; min-width: 0; gap: 12px; }
+.report-comparison-summary .is-wide { grid-column: 1 / -1; }
+.report-comparison-summary dt { flex: 0 0 56px; color: #667085; }
+.report-comparison-summary dd { min-width: 0; margin: 0; color: #344054; overflow-wrap: anywhere; }
+.report-comparison-empty-selection { width: 100%; min-height: 160px; background: #fff; border: 0; color: #667085; cursor: pointer; }
+.report-comparison-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+.report-picker-layer { z-index: 95; }
+.report-picker-drawer { width: 1240px; min-width: 0; max-width: calc(100vw - 24px); }
+.report-picker-drawer .drawer-header { position: relative; padding: 0 56px 0 24px; flex: 0 0 50px; }
+.report-picker-close { position: absolute; right: 20px; border: 0; background: transparent; color: #667085; font-size: 24px; cursor: pointer; }
+.report-picker-drawer .drawer-body { padding: 20px 24px; min-height: 0; overflow: auto; }
+.report-picker-drawer .drawer-footer { flex: 0 0 60px; display: flex; justify-content: flex-end; gap: 8px; padding: 0 24px; }
+.report-picker-selected { margin-right: auto; min-width: 0; overflow-wrap: anywhere; color: #667085; font-size: 13px; }
+.eval-page .table.report-picker-table { min-width: 1092px; table-layout: fixed; }
+.eval-page .table.report-picker-table th, .eval-page .table.report-picker-table td { text-align: left; vertical-align: middle; }
+.report-picker-table td:not(:first-child) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.eval-page .table.report-picker-table td:first-child { overflow: visible; text-overflow: clip; }
+.report-picker-table input[type="radio"] { width: 14px; height: 14px; margin: 0; vertical-align: middle; }
+.report-picker-table .report-picker-disabled { color: #98a2b3; }
+@media (max-width: 760px) { .report-comparison-controls { grid-template-columns: minmax(0, 1fr); } .report-comparison-summary { grid-template-columns: minmax(0, 1fr); } }
